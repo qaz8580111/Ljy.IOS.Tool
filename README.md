@@ -1,17 +1,17 @@
-# shelltest
+# 满灵
 
-A new Flutter project.
+一个 iOS 上的「超级 App」宿主：集成工具、阅读、记账、互动、游戏、论坛等多种独立业务，按需加载、即插即用。
 
-## Getting Started
+## 文档
 
-This project is a starting point for a Flutter application.
+- [项目架构 - 框架说明](docs/项目架构-框架说明.md)：分层结构、模块协议、路由与懒加载、跨模块通信、UI 规范、新增模块步骤、坑点
+- [项目调试 - 启动](docs/项目调试-启动.md)：Web 预览、热重载、iOS 调试、静态检查与常见问题
 
-A few resources to get you started if this is your first Flutter project:
+## 快速开始
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```powershell
+D:\Tools\Flutter\bin\flutter.bat pub get
+D:\Tools\Flutter\bin\flutter.bat run -d web-server --web-port 5178
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+浏览器打开 `http://localhost:5178` 预览。iOS 构建需在 macOS + Xcode 上进行。

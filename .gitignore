@@ -59,3 +59,4 @@ keychain/
 
 # 本地构建产物 / 下载的 ipa
 dist/
+.trae-html-share-packages
