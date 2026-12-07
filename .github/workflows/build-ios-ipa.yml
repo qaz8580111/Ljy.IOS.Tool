@@ -31,15 +31,15 @@ jobs:
         run: |
           set -euo pipefail
           cd build/ios/iphoneos
-          rm -rf Payload shelltest.ipa
+          rm -rf Payload LjyApp.ipa
           mkdir Payload
           cp -R Runner.app Payload/
-          zip -qry shelltest.ipa Payload
-          unzip -l shelltest.ipa | head -n 30
+          zip -qry LjyApp.ipa Payload
+          unzip -l LjyApp.ipa | head -n 30
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: shelltest-unsigned-ipa
-          path: build/ios/iphoneos/shelltest.ipa
+          name: LjyApp-unsigned-ipa
+          path: build/ios/iphoneos/LjyApp.ipa
           if-no-files-found: error
