@@ -1,0 +1,320 @@
+import 'dart:async';
+
+import 'package:business_api/business_api.dart';
+import 'package:flutter/foundation.dart';
+
+import '../../data/models/reader_book.dart';
+import '../../data/models/reader_chapter.dart';
+import '../../data/models/reader_config.dart';
+import '../../data/models/reader_progress.dart';
+import '../../data/reader_exceptions.dart';
+import '../../domain/reader_repository.dart';
+
+enum ReaderStatus { initial, loading, ready, error, unauthorized }
+
+/// 恢复点：首次进入某章时要跳到的页码 / 滚动偏移。
+@immutable
+class ReaderRestorePoint {
+  const ReaderRestorePoint({required this.pageIndex, required this.scrollOffset});
+
+  final int pageIndex;
+  final double scrollOffset;
+}
+
+/// 阅读器状态：目录、正文、进度恢复与阅读配置。
+///
+/// 表现层只通过本控制器读写状态，分页与滚动视图各自维护可视状态，
+/// 进度统一回写到这里持久化。
+class ReaderController extends ChangeNotifier {
+  ReaderController({
+    required this.repository,
+    required this.auth,
+    required this.bookId,
+    this.initialChapterIndex,
+  }) {
+    _subscription = auth.changes.listen(_onAuthChanged);
+  }
+
+  final ReaderRepository repository;
+  final AuthService auth;
+  final String bookId;
+
+  /// 深链指定的起始章节，只消费一次。
+  int? initialChapterIndex;
+
+  StreamSubscription<String?>? _subscription;
+  Timer? _configTimer;
+
+  ReaderStatus status = ReaderStatus.initial;
+  ReaderConfig config = const ReaderConfig();
+  List<ReaderChapter> chapters = const <ReaderChapter>[];
+  ReaderBookInfo? bookInfo;
+  ReaderChapterContent? content;
+
+  String? error;
+  String? contentError;
+  bool contentLoading = false;
+
+  int _position = 0;
+  int _pageIndex = 0;
+  double _scrollOffset = 0;
+  ReaderProgress? _restore;
+  String? _localBookName;
+
+  String get bookName =>
+      bookInfo?.bookName ??
+      (_localBookName == null || _localBookName!.isEmpty ? '阅读' : _localBookName!);
+
+  bool get isLoggedIn => auth.isLoggedIn;
+
+  int get chapterCount => chapters.length;
+
+  int get currentPosition => _position;
+
+  bool get hasPreviousChapter => _position > 0;
+
+  bool get hasNextChapter => _position < chapters.length - 1;
+
+  ReaderChapter? get currentChapter =>
+      (_position >= 0 && _position < chapters.length) ? chapters[_position] : null;
+
+  Future<void> initialize() async {
+    final String? token = auth.userId;
+    if (token == null) {
+      _resetForUnauthorized();
+      return;
+    }
+
+    status = ReaderStatus.loading;
+    error = null;
+    notifyListeners();
+
+    config = repository.readConfig();
+    _localBookName = repository.readOpenedBook(bookId)?.bookName;
+
+    try {
+      try {
+        bookInfo = await repository.loadBookInfo(token: token, bookId: bookId);
+      } on ReaderUnauthorizedException {
+        rethrow;
+      } catch (_) {
+        // 书籍信息失败不阻塞阅读，目录与正文才是必需数据。
+      }
+
+      chapters = await repository.loadChapters(token: token, bookId: bookId);
+      if (chapters.isEmpty) {
+        throw const ReaderParseException('目录为空，暂无可读章节');
+      }
+
+      final ReaderProgress? progress = repository.readProgress(bookId);
+      int position = 0;
+      _restore = null;
+
+      if (initialChapterIndex != null) {
+        position = _positionOf(initialChapterIndex!);
+        initialChapterIndex = null;
+      } else if (progress != null) {
+        position = _positionOf(progress.chapterIndex);
+        _restore = progress;
+        _pageIndex = progress.pageIndex;
+        _scrollOffset = progress.scrollOffset;
+      }
+
+      _position = position;
+      status = ReaderStatus.ready;
+      notifyListeners();
+      await _loadContent();
+    } on ReaderUnauthorizedException catch (exception) {
+      status = ReaderStatus.unauthorized;
+      error = exception.message;
+      notifyListeners();
+    } on ReaderException catch (exception) {
+      status = ReaderStatus.error;
+      error = exception.message;
+      notifyListeners();
+    } catch (exception) {
+      status = ReaderStatus.error;
+      error = '加载失败：$exception';
+      notifyListeners();
+    }
+  }
+
+  Future<void> retry() async {
+    if (status == ReaderStatus.error || status == ReaderStatus.unauthorized) {
+      await initialize();
+      return;
+    }
+    if (content == null) {
+      await _loadContent();
+    }
+  }
+
+  Future<bool> goToPosition(int position) async {
+    if (chapters.isEmpty) return false;
+    final int target = position.clamp(0, chapters.length - 1);
+    if (target == _position && content != null && contentError == null) {
+      return true;
+    }
+    await _persistProgress();
+    _position = target;
+    _pageIndex = 0;
+    _scrollOffset = 0;
+    _restore = null;
+    return _loadContent();
+  }
+
+  Future<bool> nextChapter() async {
+    if (!hasNextChapter) return false;
+    return goToPosition(_position + 1);
+  }
+
+  Future<bool> previousChapter() async {
+    if (!hasPreviousChapter) return false;
+    return goToPosition(_position - 1);
+  }
+
+  /// 记录当前页 / 滚动偏移，供进度恢复。
+  Future<void> saveReadingProgress({int? pageIndex, double? scrollOffset}) async {
+    if (pageIndex != null) _pageIndex = pageIndex;
+    if (scrollOffset != null) _scrollOffset = scrollOffset;
+    await _persistProgress();
+  }
+
+  /// 首次进入某章时消费一次恢复点，之后不再重复恢复。
+  ReaderRestorePoint? restorePointFor(int chapterIndex) {
+    final ReaderProgress? restore = _restore;
+    if (restore == null || restore.chapterIndex != chapterIndex) return null;
+    return ReaderRestorePoint(
+      pageIndex: restore.pageIndex,
+      scrollOffset: restore.scrollOffset,
+    );
+  }
+
+  void clearRestore() {
+    _restore = null;
+  }
+
+  void updateConfig(ReaderConfig next) {
+    config = next.normalized();
+    notifyListeners();
+    _configTimer?.cancel();
+    _configTimer = Timer(const Duration(milliseconds: 300), () {
+      unawaited(repository.saveConfig(config));
+    });
+  }
+
+  Future<bool> _loadContent() async {
+    final String? token = auth.userId;
+    final ReaderChapter? chapter = currentChapter;
+    if (token == null) {
+      _resetForUnauthorized();
+      return false;
+    }
+    if (chapter == null) return false;
+
+    contentLoading = true;
+    contentError = null;
+    content = null;
+    notifyListeners();
+
+    try {
+      final ReaderChapterContent loaded = await repository.loadChapter(
+        token: token,
+        bookId: bookId,
+        chapterIndex: chapter.chapterIndex,
+      );
+      content = loaded;
+      contentLoading = false;
+      notifyListeners();
+      _markOpened(chapter);
+      return true;
+    } on ReaderUnauthorizedException catch (exception) {
+      contentLoading = false;
+      status = ReaderStatus.unauthorized;
+      error = exception.message;
+      notifyListeners();
+      return false;
+    } on ReaderException catch (exception) {
+      contentLoading = false;
+      contentError = exception.message;
+      notifyListeners();
+      return false;
+    } catch (exception) {
+      contentLoading = false;
+      contentError = '章节加载失败：$exception';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> _persistProgress() async {
+    final ReaderChapter? chapter = currentChapter;
+    if (chapter == null) return;
+    await repository.saveProgress(
+      bookId,
+      ReaderProgress(
+        chapterIndex: chapter.chapterIndex,
+        pageIndex: _pageIndex,
+        scrollOffset: _scrollOffset,
+        mode: config.pageMode,
+        updatedAt: DateTime.now(),
+      ),
+    );
+  }
+
+  void _markOpened(ReaderChapter chapter) {
+    final ReaderShelfBook book = ReaderShelfBook(
+      bookId: bookId,
+      bookName: bookName,
+      author: bookInfo?.author ?? '',
+      noteUrl: bookInfo?.noteUrl,
+      typeId: bookInfo?.typeId ?? 0,
+    );
+    unawaited(
+      repository.markOpened(
+        book,
+        chapterIndex: chapter.chapterIndex,
+        chapterName: chapter.chapterName,
+      ),
+    );
+  }
+
+  int _positionOf(int chapterIndex) {
+    final int found = chapters.indexWhere(
+      (ReaderChapter chapter) => chapter.chapterIndex == chapterIndex,
+    );
+    if (found >= 0) return found;
+    if (chapterIndex >= 0 && chapterIndex < chapters.length) return chapterIndex;
+    return 0;
+  }
+
+  void _resetForUnauthorized() {
+    status = ReaderStatus.unauthorized;
+    chapters = const <ReaderChapter>[];
+    content = null;
+    contentLoading = false;
+    error = null;
+    contentError = null;
+    notifyListeners();
+  }
+
+  void _onAuthChanged(String? userId) {
+    if (userId == null) {
+      _resetForUnauthorized();
+      return;
+    }
+    if (status == ReaderStatus.unauthorized || status == ReaderStatus.error) {
+      unawaited(initialize());
+    }
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    if (_configTimer?.isActive ?? false) {
+      _configTimer!.cancel();
+      unawaited(repository.saveConfig(config));
+    }
+    super.dispose();
+  }
+}

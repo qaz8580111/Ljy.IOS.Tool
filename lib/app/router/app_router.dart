@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../pages/login_page.dart';
 import '../pages/not_found_page.dart';
 import '../pages/workspace_page.dart';
 import '../shell/host_shell.dart';
@@ -68,6 +69,12 @@ GoRouter createAppRouter({required ModuleRuntime runtime}) {
               ],
             ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.login,
+        name: 'login',
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            buildAdaptivePage(key: state.pageKey, child: const LoginPage()),
       ),
       for (final AppModule module
           in runtime.modules.where((AppModule module) => !module.manifest.showInTabBar))

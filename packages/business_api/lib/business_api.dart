@@ -4,3 +4,4 @@
 library;
 
 export 'src/app_routes.dart';
+export 'src/auth/auth_service.dart';

@@ -14,6 +14,7 @@ dependencies:
   material_ui: ^1.12.0
   cupertino_ui: ^1.1.7
   go_router: ^18.1.5
+  shared_preferences: ^2.3.0
 
   app_core:
     path: packages/app_core
@@ -21,6 +22,8 @@ dependencies:
     path: packages/app_ui
   business_api:
     path: packages/business_api
+  feature_reader:
+    path: packages/feature_reader
 
 dev_dependencies:
   flutter_test:

@@ -7,11 +7,24 @@ abstract final class AppRoutes {
   /// 工作台（宿主首页），唯一由宿主实现的页面。
   static const String workspace = '/';
 
-  // 业务模块路由登记示例（接入时取消注释并改为自己的前缀）：
-  //
-  // /// 小说阅读
-  // static const String reader = '/reader';
-  // static const String readerBookPattern = '/reader/book/:bookId';
-  // static String readerBook(String bookId) =>
-  //     '$reader/book/${Uri.encodeComponent(bookId)}';
+  /// 登录页（宿主提供，本地模拟登录）。
+  static const String login = '/login';
+
+  /// 小说阅读：模块根路径即书架。
+  static const String reader = '/reader';
+
+  /// 书架内搜索。
+  static const String readerSearch = '$reader/search';
+
+  /// 阅读器深链模式（含参数占位符）。
+  static const String readerBookPattern = '$reader/book/:bookId';
+
+  /// 模块内相对路径：宿主会拼上模块前缀，得到 [readerBookPattern]。
+  static const String readerBookRelative = '/book/:bookId';
+
+  /// 构造阅读器深链，[readChapter] 为可选的起始章节下标。
+  static String readerBook(String bookId, {int? readChapter}) {
+    final String path = '$reader/book/${Uri.encodeComponent(bookId)}';
+    return readChapter == null ? path : '$path?readChapter=$readChapter';
+  }
 }
