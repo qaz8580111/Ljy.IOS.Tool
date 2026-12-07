@@ -1,0 +1,45 @@
+name: Build unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+
+      - name: Flutter doctor
+        run: flutter doctor -v
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build iOS (no codesign)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          cd build/ios/iphoneos
+          rm -rf Payload shelltest.ipa
+          mkdir Payload
+          cp -R Runner.app Payload/
+          zip -qry shelltest.ipa Payload
+          unzip -l shelltest.ipa | head -n 30
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: shelltest-unsigned-ipa
+          path: build/ios/iphoneos/shelltest.ipa
+          if-no-files-found: error
