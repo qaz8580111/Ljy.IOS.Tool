@@ -48,7 +48,6 @@ class ReaderController extends ChangeNotifier {
   ReaderStatus status = ReaderStatus.initial;
   ReaderConfig config = const ReaderConfig();
   List<ReaderChapter> chapters = const <ReaderChapter>[];
-  ReaderBookInfo? bookInfo;
   ReaderChapterContent? content;
 
   String? error;
@@ -59,11 +58,12 @@ class ReaderController extends ChangeNotifier {
   int _pageIndex = 0;
   double _scrollOffset = 0;
   ReaderProgress? _restore;
-  String? _localBookName;
+  ReaderShelfBook? _openedBook;
 
-  String get bookName =>
-      bookInfo?.bookName ??
-      (_localBookName == null || _localBookName!.isEmpty ? '阅读' : _localBookName!);
+  String get bookName {
+    final String? name = _openedBook?.bookName;
+    return (name == null || name.isEmpty) ? '阅读' : name;
+  }
 
   bool get isLoggedIn => auth.isLoggedIn;
 
@@ -90,18 +90,13 @@ class ReaderController extends ChangeNotifier {
     notifyListeners();
 
     config = repository.readConfig();
-    _localBookName = repository.readOpenedBook(bookId)?.bookName;
+    _openedBook =
+        repository.readOpenedBook(bookId) ?? repository.findCachedBook(bookId);
 
     try {
-      try {
-        bookInfo = await repository.loadBookInfo(token: token, bookId: bookId);
-      } on ReaderUnauthorizedException {
-        rethrow;
-      } catch (_) {
-        // 书籍信息失败不阻塞阅读，目录与正文才是必需数据。
-      }
-
-      chapters = await repository.loadChapters(token: token, bookId: bookId);
+      final ReaderChaptersResult result =
+          await repository.loadChapters(token: token, bookId: bookId);
+      chapters = result.chapters;
       if (chapters.isEmpty) {
         throw const ReaderParseException('目录为空，暂无可读章节');
       }
@@ -114,10 +109,16 @@ class ReaderController extends ChangeNotifier {
         position = _positionOf(initialChapterIndex!);
         initialChapterIndex = null;
       } else if (progress != null) {
-        position = _positionOf(progress.chapterIndex);
+        position = _positionOfUrl(progress.chapterUrl) ??
+            _positionOf(progress.chapterIndex);
         _restore = progress;
         _pageIndex = progress.pageIndex;
         _scrollOffset = progress.scrollOffset;
+      } else {
+        // 首次在本机打开：优先跟随服务端记录的最后阅读章节。
+        final String? serverUrl =
+            result.readChapterUrl ?? _openedBook?.lastReadChapterUrl;
+        position = _positionOfUrl(serverUrl) ?? 0;
       }
 
       _position = position;
@@ -181,9 +182,14 @@ class ReaderController extends ChangeNotifier {
   }
 
   /// 首次进入某章时消费一次恢复点，之后不再重复恢复。
-  ReaderRestorePoint? restorePointFor(int chapterIndex) {
+  ReaderRestorePoint? restorePointFor(ReaderChapter chapter) {
     final ReaderProgress? restore = _restore;
-    if (restore == null || restore.chapterIndex != chapterIndex) return null;
+    if (restore == null) return null;
+    final String? url = restore.chapterUrl;
+    final bool matches = (url != null && url.isNotEmpty)
+        ? url == chapter.chapterUrl
+        : restore.chapterIndex == chapter.chapterIndex;
+    if (!matches) return null;
     return ReaderRestorePoint(
       pageIndex: restore.pageIndex,
       scrollOffset: restore.scrollOffset,
@@ -222,6 +228,7 @@ class ReaderController extends ChangeNotifier {
         token: token,
         bookId: bookId,
         chapterIndex: chapter.chapterIndex,
+        chapterUrl: chapter.chapterUrl,
       );
       content = loaded;
       contentLoading = false;
@@ -254,6 +261,7 @@ class ReaderController extends ChangeNotifier {
       bookId,
       ReaderProgress(
         chapterIndex: chapter.chapterIndex,
+        chapterUrl: chapter.chapterUrl,
         pageIndex: _pageIndex,
         scrollOffset: _scrollOffset,
         mode: config.pageMode,
@@ -266,17 +274,27 @@ class ReaderController extends ChangeNotifier {
     final ReaderShelfBook book = ReaderShelfBook(
       bookId: bookId,
       bookName: bookName,
-      author: bookInfo?.author ?? '',
-      noteUrl: bookInfo?.noteUrl,
-      typeId: bookInfo?.typeId ?? 0,
+      author: _openedBook?.author ?? '',
+      noteUrl: _openedBook?.noteUrl,
+      typeId: _openedBook?.typeId ?? 0,
     );
+    _openedBook = book;
     unawaited(
       repository.markOpened(
         book,
         chapterIndex: chapter.chapterIndex,
         chapterName: chapter.chapterName,
+        chapterUrl: chapter.chapterUrl,
       ),
     );
+  }
+
+  int? _positionOfUrl(String? chapterUrl) {
+    if (chapterUrl == null || chapterUrl.isEmpty) return null;
+    final int found = chapters.indexWhere(
+      (ReaderChapter chapter) => chapter.chapterUrl == chapterUrl,
+    );
+    return found >= 0 ? found : null;
   }
 
   int _positionOf(int chapterIndex) {

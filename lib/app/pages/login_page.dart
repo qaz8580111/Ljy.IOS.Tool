@@ -3,7 +3,9 @@ import 'package:app_ui/app_ui.dart';
 import 'package:business_api/business_api.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 登录页：本地模拟登录，输入数字 userId 即视为登录成功。
+import '../services/host_auth_service.dart';
+
+/// 登录页：本地模拟登录，填入 UserToken 即视为登录成功。
 ///
 /// 阅读等业务通过 [AuthService] 读取 userId 作为接口 UserToken。
 class LoginPage extends StatefulWidget {
@@ -23,7 +25,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void initState() {
     super.initState();
-    _input.text = _auth.userId ?? '';
+    _input.text = _auth.userId ?? HostAuthService.defaultUserId;
   }
 
   @override
@@ -34,8 +36,8 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _submit() async {
     final String value = _input.text.trim();
-    if (!RegExp(r'^[0-9]+$').hasMatch(value)) {
-      setState(() => _error = '请输入纯数字的用户 ID');
+    if (!RegExp(r'^[0-9a-zA-Z_-]{6,64}$').hasMatch(value)) {
+      setState(() => _error = '请输入有效的用户 Token');
       return;
     }
     setState(() {
@@ -91,7 +93,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
           const SizedBox(height: 6),
           const Text(
-            '本地模拟登录：输入用户 ID 即可开始使用阅读业务。',
+            '本地模拟登录：填入用户 Token 即可开始使用阅读业务。',
             style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF8A8A91)),
           ),
           const SizedBox(height: 20),
@@ -100,7 +102,7 @@ class _LoginPageState extends State<LoginPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 const Text(
-                  '用户 ID',
+                  '用户 Token',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -111,11 +113,10 @@ class _LoginPageState extends State<LoginPage> {
                 TextField(
                   controller: _input,
                   enabled: !_submitting,
-                  keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
-                    hintText: '例如 10001',
+                    hintText: HostAuthService.defaultUserId,
                     errorText: _error,
                     isDense: true,
                     border: OutlineInputBorder(
@@ -146,7 +147,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
           const SizedBox(height: 14),
           const Text(
-            '说明：该 ID 会作为书架/阅读接口的 UserToken 使用，'
+            '说明：该 Token 会作为书架/阅读接口的 UserToken 使用，'
             '接入真实登录后由宿主统一替换。',
             style: TextStyle(fontSize: 12, height: 1.6, color: Color(0xFFB0B0B8)),
           ),

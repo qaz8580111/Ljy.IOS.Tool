@@ -98,6 +98,7 @@ class ReaderRepository {
     ReaderShelfBook book, {
     int? chapterIndex,
     String? chapterName,
+    String? chapterUrl,
   }) async {
     await storage.unhideBook(book.bookId);
     await storage.saveOpenedBook(
@@ -105,6 +106,7 @@ class ReaderRepository {
         lastReadAt: DateTime.now(),
         lastReadChapterIndex: chapterIndex,
         lastReadChapterName: chapterName,
+        lastReadChapterUrl: chapterUrl,
       ),
     );
   }
@@ -112,6 +114,14 @@ class ReaderRepository {
   /// 本地“打开过”记录，用于补齐深链进入时的书名等信息。
   ReaderShelfBook? readOpenedBook(String bookId) =>
       storage.readOpenedMap()[bookId];
+
+  /// 从书架缓存中查找书籍，用于深链进入时补全书名与服务端阅读位置。
+  ReaderShelfBook? findCachedBook(String bookId) {
+    for (final ReaderShelfBook book in storage.readShelfCache()) {
+      if (book.bookId == bookId) return book;
+    }
+    return null;
+  }
 
   Future<void> hideBooks(Iterable<String> bookIds) =>
       storage.hideBooks(bookIds);
@@ -144,15 +154,26 @@ class ReaderRepository {
     return result;
   }
 
+  /// 把搜索结果加入书架。
+  ///
+  /// 服务端只认 `SourceId` + `BookUrl` 组合，缺一不可。
+  Future<void> addBookToShelf({
+    required String token,
+    required ReaderSearchBook book,
+  }) {
+    if (!book.canAddToShelf) {
+      throw const ReaderParseException('该书籍缺少来源信息，请换一本试试');
+    }
+    return api.addBookToShelf(
+      token: token,
+      sourceId: book.sourceId,
+      bookUrl: book.bookUrl,
+    );
+  }
+
   // ---------------------------------------------------------------- 阅读
 
-  Future<ReaderBookInfo> loadBookInfo({
-    required String token,
-    required String bookId,
-  }) =>
-      api.fetchBookInfo(token: token, bookId: bookId);
-
-  Future<List<ReaderChapter>> loadChapters({
+  Future<ReaderChaptersResult> loadChapters({
     required String token,
     required String bookId,
   }) =>
@@ -163,6 +184,7 @@ class ReaderRepository {
     required String token,
     required String bookId,
     required int chapterIndex,
+    required String chapterUrl,
   }) async {
     final ReaderChapterContent? cached = cache.read(bookId, chapterIndex);
     if (cached != null) return cached;
@@ -170,6 +192,7 @@ class ReaderRepository {
       token: token,
       bookId: bookId,
       chapterIndex: chapterIndex,
+      chapterUrl: chapterUrl,
     );
     await cache.write(content);
     return content;

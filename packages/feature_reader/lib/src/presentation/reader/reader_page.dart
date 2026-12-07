@@ -72,7 +72,7 @@ class _ReaderPageState extends State<ReaderPage> {
     if (_restoredChapterIndex != chapter.chapterIndex) {
       _restoredChapterIndex = chapter.chapterIndex;
       final ReaderRestorePoint? point =
-          _controller.restorePointFor(chapter.chapterIndex);
+          _controller.restorePointFor(chapter);
       _restoredPageIndex = point?.pageIndex ?? 0;
       _restoredOffset = point?.scrollOffset ?? 0;
       _latestScrollOffset = _restoredOffset;
@@ -296,7 +296,7 @@ class _ReaderPageState extends State<ReaderPage> {
     if (_restoredChapterIndex != chapter.chapterIndex) {
       _restoredChapterIndex = chapter.chapterIndex;
       final ReaderRestorePoint? point =
-          _controller.restorePointFor(chapter.chapterIndex);
+          _controller.restorePointFor(chapter);
       _restoredPageIndex = point?.pageIndex ?? 0;
       _restoredOffset = point?.scrollOffset ?? 0;
       _latestScrollOffset = _restoredOffset;

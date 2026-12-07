@@ -11,9 +11,14 @@ class HostAuthService implements AuthService {
 
   static const String _userIdKey = 'auth.user_id';
 
+  /// 联调期固定 UserToken：宿主未接入真实登录前，阅读接口统一使用该值。
+  static const String defaultUserId = '0b923b14-3592-42e1-a70a-502a04262626';
+
   static Future<HostAuthService> create() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    return HostAuthService._(prefs, prefs.getString(_userIdKey));
+    // 写死该 Token，避免历史输入的旧 ID 让书架返回空数据。
+    await prefs.setString(_userIdKey, defaultUserId);
+    return HostAuthService._(prefs, defaultUserId);
   }
 
   final SharedPreferences _prefs;

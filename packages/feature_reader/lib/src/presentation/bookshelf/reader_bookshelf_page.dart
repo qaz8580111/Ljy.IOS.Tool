@@ -243,7 +243,7 @@ class _ReaderBookTile extends StatelessWidget {
         ? '读到 ${book.lastReadChapterName}'
         : (book.lastReadChapterIndex != null
             ? '读到第 ${book.lastReadChapterIndex! + 1} 章'
-            : '未开始');
+            : ((book.lastReadChapterUrl ?? '').isNotEmpty ? '继续阅读' : '未开始'));
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

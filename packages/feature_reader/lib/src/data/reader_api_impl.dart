@@ -2,46 +2,29 @@ import 'models/reader_book.dart';
 import 'models/reader_chapter.dart';
 import 'reader_api.dart';
 import 'reader_api_client.dart';
+import 'reader_exceptions.dart';
 import 'reader_json.dart';
+import 'reader_text_cleaner.dart';
 
-/// 真实接口实现：`https://bk.mnxl.site/reader/*`。
-///
-/// 后端响应结构允许 `data` / `data.data` / `list` 等包装差异，
-/// 这里统一做宽松解析，避免字段层级变化导致整页不可用。
+/// `api/AppBk/*` 的真实实现。
 class ReaderApiImpl implements ReaderApi {
   ReaderApiImpl({ReaderApiClient? client})
       : _client = client ?? ReaderApiClient();
 
   final ReaderApiClient _client;
 
-  static const List<String> _listKeys = <String>[
-    'list',
-    'books',
-    'bookshelf',
-    'items',
-    'records',
-    'chapters',
-    'data',
-  ];
-
   @override
-  Future<List<ReaderShelfBook>> fetchShelf({
-    required String token,
-    int page = 1,
-    int pageSize = 200,
-  }) async {
-    final Map<String, dynamic> json = await _client.getJson(
-      '/reader/bookshelf',
+  Future<List<ReaderShelfBook>> fetchShelf({required String token}) async {
+    final Object? data = await _client.getData(
+      'api/AppBk/GetBookShelfList',
       token: token,
-      query: <String, String>{
-        'page': '$page',
-        'page_size': '$pageSize',
-      },
+      query: <String, String>{'userToken': token},
     );
-    return _extractList(json)
+    final List<ReaderShelfBook> books = _items(data)
         .map(ReaderShelfBook.fromJson)
-        .where((ReaderShelfBook book) => book.bookId.isNotEmpty)
+        .where((ReaderShelfBook book) => book.bookId != '0' && book.bookId.isNotEmpty)
         .toList(growable: false);
+    return books;
   }
 
   @override
@@ -49,43 +32,71 @@ class ReaderApiImpl implements ReaderApi {
     required String token,
     required String keyword,
   }) async {
-    final Map<String, dynamic> json = await _client.getJson(
-      '/reader/search',
+    final Object? data = await _client.getData(
+      'api/AppBk/SearchBooks',
       token: token,
-      query: <String, String>{'keyword': keyword},
+      query: <String, String>{'bookTitle': keyword},
     );
-    return _extractList(json)
+    return _items(data)
         .map(ReaderSearchBook.fromJson)
-        .where((ReaderSearchBook book) => book.bookId.isNotEmpty)
+        .where((ReaderSearchBook book) => book.canAddToShelf)
         .toList(growable: false);
   }
 
   @override
-  Future<ReaderBookInfo> fetchBookInfo({
+  Future<void> addBookToShelf({
     required String token,
-    required String bookId,
+    required int sourceId,
+    required String bookUrl,
   }) async {
-    final Map<String, dynamic> json = await _client.getJson(
-      '/reader/info',
+    await _client.postData(
+      'api/AppBk/AddBookToShelf',
       token: token,
-      query: <String, String>{'book_id': bookId},
+      body: <String, dynamic>{
+        'UserToken': token,
+        'SourceId': sourceId,
+        'BookUrl': bookUrl,
+      },
     );
-    return ReaderBookInfo.fromJson(_unwrapObject(json));
   }
 
   @override
-  Future<List<ReaderChapter>> fetchChapters({
+  Future<ReaderChaptersResult> fetchChapters({
     required String token,
     required String bookId,
   }) async {
-    final Map<String, dynamic> json = await _client.getJson(
-      '/reader/chapters',
+    final Object? data = await _client.getData(
+      'api/AppBk/GetBookChapters',
       token: token,
-      query: <String, String>{'book_id': bookId},
+      query: <String, String>{'bookShelfId': bookId},
     );
-    return _extractList(json)
-        .map(ReaderChapter.fromJson)
-        .toList(growable: false);
+
+    final Map<String, dynamic> map = readerAsMap(data) ?? const <String, dynamic>{};
+    final List<ReaderChapter> parsed = <ReaderChapter>[];
+    for (final dynamic item in _containers(map['Chapters'] ?? map['chapters'] ?? data)) {
+      final Map<String, dynamic>? json = readerAsMap(item);
+      if (json == null) continue;
+      final ReaderChapter chapter = ReaderChapter.fromJson(json, parsed.length);
+      if (chapter.chapterUrl.isEmpty) continue;
+      parsed.add(chapter);
+    }
+
+    // 服务端按“最新章节在前”返回，阅读需从第一章向后读，统一转成正序。
+    final List<ReaderChapter> chapters = <ReaderChapter>[
+      for (final (int index, ReaderChapter chapter) in parsed.reversed.indexed)
+        ReaderChapter(
+          chapterIndex: index,
+          chapterName: chapter.chapterName,
+          chapterUrl: chapter.chapterUrl,
+        ),
+    ];
+
+    return ReaderChaptersResult(
+      chapters: chapters,
+      readChapterUrl: readerAsNullableString(
+        map['ReadChapter'] ?? map['read_chapter'],
+      ),
+    );
   }
 
   @override
@@ -93,54 +104,91 @@ class ReaderApiImpl implements ReaderApi {
     required String token,
     required String bookId,
     required int chapterIndex,
+    required String chapterUrl,
   }) async {
-    final Map<String, dynamic> json = await _client.getJson(
-      '/reader/chapter',
+    final Object? data = await _client.getData(
+      'api/AppBk/GetChapterContent',
       token: token,
       query: <String, String>{
-        'book_id': bookId,
-        'chapter_index': '$chapterIndex',
+        'bookShelfId': bookId,
+        'chapterUrl': chapterUrl,
       },
     );
-    final Map<String, dynamic> data = _unwrapObject(json);
-    final ReaderChapterContent content = ReaderChapterContent.fromJson(data);
+
+    String rawText;
+    String chapterName;
+    if (data is String) {
+      rawText = data;
+      chapterName = '';
+    } else {
+      final Map<String, dynamic> map =
+          readerAsMap(data) ?? const <String, dynamic>{};
+      rawText = readerAsString(
+        map['Content'] ?? map['content'] ?? map['Text'],
+      );
+      chapterName = readerAsString(
+        map['ChapterTitle'] ?? map['chapter_title'] ?? map['Title'],
+      );
+    }
+
+    if (rawText.trim().isEmpty) {
+      throw const ReaderParseException('章节内容为空，请稍后重试');
+    }
+
     return ReaderChapterContent(
-      bookId: content.bookId.isEmpty ? bookId : content.bookId,
-      chapterIndex: readerAsInt(
-        data['chapter_index'],
-        fallback: chapterIndex,
-      ),
-      chapterName: content.chapterName,
-      paragraphs: content.paragraphs,
-      rawText: content.rawText,
+      bookId: bookId,
+      chapterIndex: chapterIndex,
+      chapterUrl: chapterUrl,
+      chapterName: chapterName,
+      paragraphs: ReaderTextCleaner.toParagraphs(rawText),
+      rawText: rawText,
     );
   }
 
-  List<Map<String, dynamic>> _extractList(Map<String, dynamic> json) {
-    return readerAsMapList(_findList(json, 0));
+  /// 从 `Data` 中取出对象数组，兼容 `Data` 直接是数组或包一层常见字段。
+  List<Map<String, dynamic>> _items(Object? data) {
+    if (data is List) {
+      return data
+          .map(readerAsMap)
+          .whereType<Map<String, dynamic>>()
+          .toList(growable: false);
+    }
+    final Map<String, dynamic>? map = readerAsMap(data);
+    if (map == null) return const <Map<String, dynamic>>[];
+    return _containers(map);
   }
 
-  Object? _findList(Object? node, int depth) {
-    if (node == null || depth > 4) return null;
-    if (node is List) return node;
-    final Map<String, dynamic>? map = readerAsMap(node);
-    if (map == null) return null;
-    for (final String key in _listKeys) {
+  List<Map<String, dynamic>> _containers(Object? data) {
+    if (data is List) {
+      return data
+          .map(readerAsMap)
+          .whereType<Map<String, dynamic>>()
+          .toList(growable: false);
+    }
+    final Map<String, dynamic>? map = readerAsMap(data);
+    if (map == null) return const <Map<String, dynamic>>[];
+    for (final String key in const <String>[
+      'Books',
+      'books',
+      'Items',
+      'items',
+      'List',
+      'list',
+      'Records',
+      'records',
+      'Chapters',
+      'chapters',
+      'Data',
+      'data',
+    ]) {
       final Object? value = map[key];
-      if (value is List) return value;
+      if (value is List) {
+        return value
+            .map(readerAsMap)
+            .whereType<Map<String, dynamic>>()
+            .toList(growable: false);
+      }
     }
-    return _findList(map['data'] ?? map['result'] ?? map['payload'], depth + 1);
-  }
-
-  Map<String, dynamic> _unwrapObject(Map<String, dynamic> json) {
-    Map<String, dynamic> current = json;
-    for (int i = 0; i < 3; i++) {
-      final Map<String, dynamic>? next = readerAsMap(current['data']) ??
-          readerAsMap(current['result']) ??
-          readerAsMap(current['payload']);
-      if (next == null) break;
-      current = next;
-    }
-    return current;
+    return const <Map<String, dynamic>>[];
   }
 }

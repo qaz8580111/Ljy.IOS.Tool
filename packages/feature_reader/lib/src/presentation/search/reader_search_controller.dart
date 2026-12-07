@@ -20,6 +20,7 @@ class ReaderSearchController extends ChangeNotifier {
   List<String> history = const <String>[];
   List<ReaderSearchBook> results = const <ReaderSearchBook>[];
   bool loading = false;
+  bool adding = false;
   bool searched = false;
   String keyword = '';
   String? error;
@@ -74,8 +75,23 @@ class ReaderSearchController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 写入本地“打开过”记录，搜索页进入阅读器后书架即可看到。
-  Future<void> openBook(ReaderSearchBook book) async {
-    await repository.markOpened(ReaderShelfBook.fromSearch(book));
+  /// 加入书架。成功返回 null，失败返回可直接展示的错误文案。
+  Future<String?> addToShelf(ReaderSearchBook book) async {
+    if (adding) return '正在添加，请稍候';
+    final String? token = auth.userId;
+    if (token == null) return '请先登录后再添加';
+    adding = true;
+    notifyListeners();
+    try {
+      await repository.addBookToShelf(token: token, book: book);
+      return null;
+    } on ReaderException catch (exception) {
+      return exception.message;
+    } catch (_) {
+      return '加入书架失败，请稍后重试';
+    } finally {
+      adding = false;
+      notifyListeners();
+    }
   }
 }

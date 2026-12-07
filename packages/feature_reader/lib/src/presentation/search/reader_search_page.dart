@@ -50,10 +50,41 @@ class _ReaderSearchPageState extends State<ReaderSearchPage> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _openBook(ReaderSearchBook book) async {
-    await _controller.openBook(book);
+  Future<void> _addToShelf(ReaderSearchBook book) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('加入书架'),
+        content: Text('将《${book.bookName}》加入书架？'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('加入'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    final String? error = await _controller.addToShelf(book);
     if (!mounted) return;
-    await _routes.push(AppRoutes.readerBook(book.bookId));
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error), behavior: SnackBarBehavior.floating),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('已加入书架'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    Navigator.of(context).pop(true);
   }
 
   @override
@@ -148,7 +179,7 @@ class _ReaderSearchPageState extends State<ReaderSearchPage> {
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (BuildContext context, int index) {
         final ReaderSearchBook book = _controller.results[index];
-        return _SearchResultTile(book: book, onOpen: () => _openBook(book));
+        return _SearchResultTile(book: book, onAdd: () => _addToShelf(book));
       },
     );
   }
@@ -196,10 +227,10 @@ class _ReaderSearchPageState extends State<ReaderSearchPage> {
 }
 
 class _SearchResultTile extends StatelessWidget {
-  const _SearchResultTile({required this.book, required this.onOpen});
+  const _SearchResultTile({required this.book, required this.onAdd});
 
   final ReaderSearchBook book;
-  final VoidCallback onOpen;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -253,7 +284,7 @@ class _SearchResultTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          TextButton(onPressed: onOpen, child: const Text('阅读')),
+          TextButton(onPressed: onAdd, child: const Text('加入')),
         ],
       ),
     );
