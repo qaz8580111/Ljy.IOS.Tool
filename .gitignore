@@ -56,3 +56,6 @@ ios/Flutter/flutter_export_environment.sh
 
 # 签名证书绝不入库
 keychain/
+
+# 本地构建产物 / 下载的 ipa
+dist/
