@@ -206,7 +206,7 @@ class _ReaderPageState extends State<ReaderPage> {
       key: _scaffoldKey,
       backgroundColor: palette.background,
       drawerScrimColor: Colors.black38,
-      endDrawer: ReaderChapterDrawer(
+      drawer: ReaderChapterDrawer(
         chapters: _controller.chapters,
         currentIndex: _controller.currentPosition,
         palette: palette,
@@ -328,18 +328,23 @@ class _ReaderPageState extends State<ReaderPage> {
                   horizontal: 6,
                   vertical: 8,
                 ),
-                child: Row(
-                  children: <Widget>[
-                    IconButton(
-                      onPressed: () => _routes.pop(),
-                      icon: Icon(
-                        Icons.arrow_back_ios_new,
-                        size: 18,
-                        color: palette.foreground,
+                child: SizedBox(
+                  height: 44,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: <Widget>[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: IconButton(
+                          onPressed: () => _routes.pop(),
+                          icon: Icon(
+                            Icons.arrow_back_ios_new,
+                            size: 18,
+                            color: palette.foreground,
+                          ),
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: Text(
+                      Text(
                         _controller.bookName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -349,18 +354,8 @@ class _ReaderPageState extends State<ReaderPage> {
                           color: palette.foreground,
                         ),
                       ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        _hideMenu();
-                        _scaffoldKey.currentState?.openEndDrawer();
-                      },
-                      child: Text(
-                        '目录',
-                        style: TextStyle(color: palette.secondary),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const Spacer(),
@@ -379,7 +374,7 @@ class _ReaderPageState extends State<ReaderPage> {
                         palette: palette,
                         onTap: () {
                           _hideMenu();
-                          _scaffoldKey.currentState?.openEndDrawer();
+                          _scaffoldKey.currentState?.openDrawer();
                         },
                       ),
                     ),

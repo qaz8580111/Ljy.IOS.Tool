@@ -72,24 +72,15 @@ class ReaderApiImpl implements ReaderApi {
     );
 
     final Map<String, dynamic> map = readerAsMap(data) ?? const <String, dynamic>{};
-    final List<ReaderChapter> parsed = <ReaderChapter>[];
+    // 服务端按正序返回（第一章在前），保持原顺序即可，不要反转。
+    final List<ReaderChapter> chapters = <ReaderChapter>[];
     for (final dynamic item in _containers(map['Chapters'] ?? map['chapters'] ?? data)) {
       final Map<String, dynamic>? json = readerAsMap(item);
       if (json == null) continue;
-      final ReaderChapter chapter = ReaderChapter.fromJson(json, parsed.length);
+      final ReaderChapter chapter = ReaderChapter.fromJson(json, chapters.length);
       if (chapter.chapterUrl.isEmpty) continue;
-      parsed.add(chapter);
+      chapters.add(chapter);
     }
-
-    // 服务端按“最新章节在前”返回，阅读需从第一章向后读，统一转成正序。
-    final List<ReaderChapter> chapters = <ReaderChapter>[
-      for (final (int index, ReaderChapter chapter) in parsed.reversed.indexed)
-        ReaderChapter(
-          chapterIndex: index,
-          chapterName: chapter.chapterName,
-          chapterUrl: chapter.chapterUrl,
-        ),
-    ];
 
     return ReaderChaptersResult(
       chapters: chapters,

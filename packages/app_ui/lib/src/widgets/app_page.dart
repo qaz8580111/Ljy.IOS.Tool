@@ -35,6 +35,8 @@ class AppPage extends StatelessWidget {
         backgroundColor: background,
         navigationBar: hasNavigationBar
             ? CupertinoNavigationBar(
+                // 不透明导航栏：内容整体下移，避免首行内容被导航栏遮挡。
+                backgroundColor: background,
                 middle: Text(
                   title!,
                   style:
