@@ -3,10 +3,10 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
-/// 宿主 Tab 外壳：工作台 + 所有声明 showInTabBar 的业务模块。
+/// 宿主 Tab 外壳：首页 + 「我的应用」中进入底栏的业务模块（最多 3 个）。
 ///
 /// 每个 Tab 由 go_router 的 StatefulShellBranch 提供独立导航栈，
-/// 切换 Tab 不会丢失业务页面状态。
+/// 切换 Tab 不会丢失业务页面状态；「我的应用」为空时整条底栏自动隐藏。
 class HostShell extends StatelessWidget {
   const HostShell({
     super.key,
@@ -21,9 +21,9 @@ class HostShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<_TabDestination> destinations = <_TabDestination>[
       const _TabDestination(
-        label: '工作台',
-        icon: Icons.apps_outlined,
-        selectedIcon: Icons.apps,
+        label: '首页',
+        icon: Icons.home_outlined,
+        selectedIcon: Icons.home_rounded,
       ),
       for (final AppModule module in modules)
         _TabDestination(

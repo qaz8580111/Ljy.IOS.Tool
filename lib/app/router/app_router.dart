@@ -13,14 +13,20 @@ import 'module_gate.dart';
 
 /// 全局路由表：由模块清单自动生成，宿主不写死任何业务页面。
 ///
-/// - Tab 模块进入 [StatefulShellRoute]，每个 Tab 拥有独立导航栈；
-/// - 非 Tab 模块挂载在根 Navigator，通过 push 全屏打开；
+/// - [tabModules] 为「我的应用」中进入底部导航栏的模块（最多 3 个），
+///   进入 [StatefulShellRoute]，每个 Tab 拥有独立导航栈；
+/// - 其余模块挂载在根 Navigator，通过 push 全屏打开，并保留可返回的导航栈；
 /// - 所有子路由统一包一层 [ModuleGate]，实现首次进入时懒激活。
-GoRouter createAppRouter({required ModuleRuntime runtime}) {
-  final List<AppModule> tabModules = runtime.tabModules;
+GoRouter createAppRouter({
+  required ModuleRuntime runtime,
+  required List<AppModule> tabModules,
+  String initialLocation = AppRoutes.workspace,
+}) {
+  final Set<String> tabIds =
+      tabModules.map((AppModule module) => module.manifest.id).toSet();
 
   return GoRouter(
-    initialLocation: AppRoutes.workspace,
+    initialLocation: initialLocation,
     debugLogDiagnostics: kDebugMode,
     routes: <RouteBase>[
       StatefulShellRoute.indexedStack(
@@ -77,7 +83,7 @@ GoRouter createAppRouter({required ModuleRuntime runtime}) {
             buildAdaptivePage(key: state.pageKey, child: const LoginPage()),
       ),
       for (final AppModule module
-          in runtime.modules.where((AppModule module) => !module.manifest.showInTabBar))
+          in runtime.modules.where((AppModule module) => !tabIds.contains(module.manifest.id)))
         GoRoute(
           path: module.manifest.routePrefix,
           name: module.manifest.id,

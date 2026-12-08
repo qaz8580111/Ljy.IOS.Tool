@@ -6,8 +6,8 @@ import 'presentation/anniversary_page.dart';
 
 /// 纪念日模块：纯本地计算，没有接口、子路由与跨模块依赖。
 ///
-/// 只作为工作台入口展示（`showInTabBar` 默认 false），点击后由宿主推入
-/// [AppRoutes.anniversary] 对应的页面。
+/// 只作为「全部应用」入口展示，点击后由宿主推入
+/// [AppRoutes.anniversary] 对应的页面；是否进入底部 Tab 由用户决定。
 class AnniversaryModule extends AppModule {
   const AnniversaryModule();
 

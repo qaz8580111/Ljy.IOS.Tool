@@ -6,14 +6,12 @@ class _FakeModule extends AppModule {
   _FakeModule({
     required this.id,
     this.order = 100,
-    this.showInTabBar = false,
     this.preload = false,
     this.failOnce = false,
   });
 
   final String id;
   final int order;
-  final bool showInTabBar;
   final bool preload;
 
   bool failOnce;
@@ -26,7 +24,6 @@ class _FakeModule extends AppModule {
         icon: const IconData(0xE000),
         routePrefix: '/$id',
         order: order,
-        showInTabBar: showInTabBar,
         preload: preload,
       );
 
@@ -75,12 +72,12 @@ void main() {
     expect(module.registrationCount, 2);
   });
 
-  test('模块按 order 排序且 Tab 列表正确', () {
+  test('模块按 order 排序', () {
     final ModuleRuntime runtime = ModuleRuntime(
       ServiceLocator.instance,
       modules: <AppModule>[
-        _FakeModule(id: 'finance', order: 30, showInTabBar: true),
-        _FakeModule(id: 'tools', order: 10, showInTabBar: true),
+        _FakeModule(id: 'finance', order: 30),
+        _FakeModule(id: 'tools', order: 10),
         _FakeModule(id: 'game', order: 20),
       ],
     );
@@ -88,10 +85,6 @@ void main() {
     expect(runtime.modules.map((AppModule m) => m.manifest.id), <String>[
       'tools',
       'game',
-      'finance',
-    ]);
-    expect(runtime.tabModules.map((AppModule m) => m.manifest.id), <String>[
-      'tools',
       'finance',
     ]);
   });

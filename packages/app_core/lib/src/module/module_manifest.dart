@@ -10,7 +10,6 @@ class ModuleManifest {
     required this.icon,
     required this.routePrefix,
     this.description = '',
-    this.showInTabBar = false,
     this.preload = false,
     this.order = 100,
   }) : assert(id != '', '模块 id 不能为空');
@@ -27,12 +26,9 @@ class ModuleManifest {
 
   final String description;
 
-  /// 是否出现在宿主底部 Tab。
-  final bool showInTabBar;
-
   /// 是否在启动时激活（注册服务）。默认 false，首次进入时才激活。
   final bool preload;
 
-  /// Tab / 工作台排序，数值越小越靠前。
+  /// 「全部应用」宫格排序，数值越小越靠前。
   final int order;
 }

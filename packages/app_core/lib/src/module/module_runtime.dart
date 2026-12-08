@@ -48,9 +48,6 @@ class ModuleRuntime {
   final Map<String, AppModule> _byId = <String, AppModule>{};
   final Map<String, _ActivationState> _states = <String, _ActivationState>{};
 
-  List<AppModule> get tabModules =>
-      modules.where((module) => module.manifest.showInTabBar).toList(growable: false);
-
   AppModule? find(String id) => _byId[id];
 
   bool isActivated(String id) => _states[id]?.isCompleted ?? false;

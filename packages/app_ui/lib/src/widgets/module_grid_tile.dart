@@ -8,12 +8,16 @@ class ModuleGridTile extends StatelessWidget {
     required this.title,
     this.accent = const Color(0xFF2F6BFF),
     this.onTap,
+    this.badge,
   });
 
   final IconData icon;
   final String title;
   final Color accent;
   final VoidCallback? onTap;
+
+  /// 图标右上角的状态角标（如「已在应用列表中」），为 null 时不渲染。
+  final Widget? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -23,14 +27,21 @@ class ModuleGridTile extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(icon, size: 25, color: accent),
+          Stack(
+            clipBehavior: Clip.none,
+            children: <Widget>[
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icon, size: 25, color: accent),
+              ),
+              if (badge != null)
+                Positioned(right: -4, top: -4, child: badge!),
+            ],
           ),
           const SizedBox(height: 8),
           Text(
