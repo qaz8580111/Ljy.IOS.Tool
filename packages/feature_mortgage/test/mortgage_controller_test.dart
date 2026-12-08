@@ -22,15 +22,36 @@ void main() {
 
   setUp(() {
     api = _FakeApi();
-    controller = MortgageController(repository: MortgageRepository(api));
+    controller = MortgageController(
+      repository: MortgageRepository(api),
+      now: DateTime(2026, 12, 8),
+    );
   });
 
   tearDown(() => controller.dispose());
 
-  test('进入页面预填默认值', () {
-    expect(controller.total.text, '713188.62');
-    expect(controller.month.text, '289');
-    expect(controller.yearPer.text, '3.55');
+  test('进入页面按台账预填默认值', () {
+    expect(controller.total.text, '480384.80');
+    expect(controller.month.text, '264');
+    expect(controller.yearPer.text, '3.2');
+  });
+
+  test('跨过 22 日 00:00 结转一期：余额减本金、期数减一', () {
+    controller.refreshDefaults(now: DateTime(2026, 12, 22));
+    expect(controller.total.text, '479128.81');
+    expect(controller.month.text, '263');
+
+    controller.refreshDefaults(now: DateTime(2027, 1, 22, 0, 1));
+    expect(controller.total.text, '477869.47');
+    expect(controller.month.text, '262');
+  });
+
+  test('用户改过的字段不被节点刷新覆盖', () {
+    controller.total.text = '1000000';
+    controller.refreshDefaults(now: DateTime(2026, 12, 22));
+
+    expect(controller.total.text, '1000000');
+    expect(controller.month.text, '263');
   });
 
   test('清空输入不发请求并提示补全', () async {
@@ -81,7 +102,7 @@ void main() {
     expect(api.last!.month, 289);
     expect(api.last!.yearPer, 3.55);
     expect(controller.result!.monthly, 3674.66);
-    expect(controller.request!.monthLabel, '289 期');
+    expect(controller.request!.month, 289);
     expect(controller.loading, isFalse);
   });
 

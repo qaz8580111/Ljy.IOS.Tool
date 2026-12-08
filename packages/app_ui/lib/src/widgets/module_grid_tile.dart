@@ -16,7 +16,10 @@ class ModuleGridTile extends StatelessWidget {
   final Color accent;
   final VoidCallback? onTap;
 
-  /// 图标右上角的状态角标（如「已在应用列表中」），为 null 时不渲染。
+  /// 图标右上角的状态角标（如「已在应用列表中」或编辑态的 +/−），为 null 时不渲染。
+  ///
+  /// 角标可以自带 [GestureDetector]：外层预留了 4px 外扩空间，
+  /// 保证角标（含透明的点击热区）完整落在命中测试范围内。
   final Widget? badge;
 
   @override
@@ -30,17 +33,19 @@ class ModuleGridTile extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: <Widget>[
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(16),
+              Padding(
+                padding: const EdgeInsets.all(4),
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(icon, size: 25, color: accent),
                 ),
-                child: Icon(icon, size: 25, color: accent),
               ),
-              if (badge != null)
-                Positioned(right: -4, top: -4, child: badge!),
+              if (badge != null) Positioned(right: -2, top: -2, child: badge!),
             ],
           ),
           const SizedBox(height: 8),

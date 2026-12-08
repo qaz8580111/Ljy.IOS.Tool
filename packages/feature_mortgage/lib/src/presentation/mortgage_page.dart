@@ -22,13 +22,15 @@ class MortgagePage extends StatefulWidget {
   State<MortgagePage> createState() => _MortgagePageState();
 }
 
-class _MortgagePageState extends State<MortgagePage> {
+class _MortgagePageState extends State<MortgagePage>
+    with WidgetsBindingObserver {
   late final MortgageController _controller;
   final ScrollController _scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller = MortgageController(
       repository: ServiceLocator.instance.locate<MortgageRepository>(),
     );
@@ -36,9 +38,18 @@ class _MortgagePageState extends State<MortgagePage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scroll.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  /// 回到前台时重新推导预填值：应用常驻后台跨过 22 日 00:00 也能更新。
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _controller.refreshDefaults();
+    }
   }
 
   Future<void> _submit() async {

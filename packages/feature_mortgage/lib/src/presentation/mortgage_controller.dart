@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models/mortgage_models.dart';
+import '../domain/mortgage_ledger.dart';
 import '../domain/mortgage_repository.dart';
 import '../utils/mortgage_defaults.dart';
 import '../utils/mortgage_error.dart';
@@ -9,24 +10,56 @@ import '../utils/mortgage_error.dart';
 ///
 /// 校验放在客户端：服务端在 `yearPer = 0` 时会返回 `NaN`，全 0 参数直接 400，
 /// 因此必须在发请求前拦下，避免把脏数据打到线上。
+///
+/// 预填值来自 [MortgageLedger]（按当前日期实时推导），不再写死常量。
 class MortgageController extends ChangeNotifier {
-  MortgageController({required this.repository}) {
-    total.addListener(_onInputChanged);
-    month.addListener(_onInputChanged);
-    yearPer.addListener(_onInputChanged);
+  MortgageController({required this.repository, DateTime? now}) {
+    defaults = MortgageLedger.resolve(now: now);
+    total = TextEditingController(text: defaults.total)
+      ..addListener(_onInputChanged);
+    month = TextEditingController(text: defaults.month)
+      ..addListener(_onInputChanged);
+    yearPer = TextEditingController(text: defaults.yearPer)
+      ..addListener(_onInputChanged);
   }
 
   final MortgageRepository repository;
 
-  final TextEditingController total = TextEditingController(
-    text: MortgageDefaults.total,
-  );
-  final TextEditingController month = TextEditingController(
-    text: MortgageDefaults.month,
-  );
-  final TextEditingController yearPer = TextEditingController(
-    text: MortgageDefaults.yearPer,
-  );
+  late final TextEditingController total;
+  late final TextEditingController month;
+  late final TextEditingController yearPer;
+
+  /// 当前写入输入框的默认值，用于判断字段是否被用户改过。
+  late MortgageLedgerInput defaults;
+
+  /// 跨过每月 22 日 00:00 的结转节点后刷新预填值。
+  ///
+  /// 只覆盖「仍是上一次默认值」的字段：用户手改过的输入不能被悄悄冲掉。
+  /// 返回是否发生了覆盖。
+  bool refreshDefaults({DateTime? now}) {
+    final MortgageLedgerInput next = MortgageLedger.resolve(now: now);
+    final bool totalChanged =
+        _replaceIfUntouched(total, defaults.total, next.total);
+    final bool monthChanged =
+        _replaceIfUntouched(month, defaults.month, next.month);
+    final bool rateChanged =
+        _replaceIfUntouched(yearPer, defaults.yearPer, next.yearPer);
+    final bool changed = totalChanged || monthChanged || rateChanged;
+    defaults = next;
+    if (changed) notifyListeners();
+    return changed;
+  }
+
+  /// 字段内容仍等于 [applied] 时才替换为 [next]。
+  bool _replaceIfUntouched(
+    TextEditingController controller,
+    String applied,
+    String next,
+  ) {
+    if (applied == next || controller.text.trim() != applied) return false;
+    controller.text = next;
+    return true;
+  }
 
   bool loading = false;
 

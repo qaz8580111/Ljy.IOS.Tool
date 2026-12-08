@@ -13,6 +13,7 @@ import 'router/go_router_route_service.dart';
 import 'router/host_router.dart';
 import 'services/host_auth_service.dart';
 import 'services/my_apps_service.dart';
+import 'services/workspace_edit_controller.dart';
 
 /// 启动流程：注册基础设施 -> 预加载指定模块 -> 装配路由 -> 运行宿主。
 ///
@@ -47,6 +48,7 @@ Future<void> bootstrap() async {
         runtime.modules.map((AppModule module) => module.manifest.id).toSet(),
   );
   locator.registerSingleton<MyAppsService>(myApps);
+  locator.registerSingleton<WorkspaceEditController>(WorkspaceEditController());
 
   final HostRouter hostRouter = HostRouter(runtime: runtime, myApps: myApps);
   locator.registerSingleton<RouteService>(

@@ -5,6 +5,10 @@ abstract final class MortgageColors {
   static const Color primary = Color(0xFF2F6BFF);
   static const Color primaryLight = Color(0xFF6AA6FF);
 
+  /// 本息拆分配色：本金沿用主色（自己的钱），利息用暖橙（付出去的成本）。
+  static const Color principal = primary;
+  static const Color interest = Color(0xFFF0A63C);
+
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -26,7 +30,6 @@ abstract final class MortgageColors {
   static const Color textSub = Color(0xFF6B7A99);
   static const Color textHint = Color(0xFF9AA6BF);
   static const Color danger = Color(0xFFE5484D);
-  static const Color mask = Color(0x66000000);
 }
 
 /// 间距。

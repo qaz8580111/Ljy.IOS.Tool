@@ -4,17 +4,22 @@ import '../../data/models/mortgage_models.dart';
 import '../../utils/mortgage_format.dart';
 import '../../utils/mortgage_theme.dart';
 
-/// 结果卡：大字号月供高亮 + 接口原文完整保留 + 本次输入回显。
+/// 结果卡：大字号月供高亮 + 本期本金 / 利息拆分。
 class MortgageResultCard extends StatelessWidget {
   const MortgageResultCard({super.key, required this.result, this.request});
 
   final MortgageResult result;
 
-  /// 本次测算的输入，用于回显；为空时不展示。
+  /// 本次测算的输入，用于推导本息拆分；为空时不展示拆分。
   final MortgageRequest? request;
 
   @override
   Widget build(BuildContext context) {
+    final MortgageBreakdown? breakdown =
+        (result.monthly != null && request != null)
+        ? MortgageBreakdown.of(request: request!, monthly: result.monthly!)
+        : null;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(MortgageSpace.cardPad),
@@ -101,36 +106,12 @@ class MortgageResultCard extends StatelessWidget {
                 ),
               ],
             ),
+          ],
+          if (breakdown != null) ...<Widget>[
             const SizedBox(height: MortgageSpace.gapM),
             const Divider(height: 1, color: MortgageColors.divider),
             const SizedBox(height: MortgageSpace.gapM),
-          ],
-          // 接口原文原样展示：即便返回格式变化，也不会丢信息。
-          SelectableText(
-            result.raw,
-            style: const TextStyle(
-              fontSize: 13,
-              height: 1.7,
-              color: MortgageColors.textSub,
-            ),
-          ),
-          if (request != null) ...<Widget>[
-            const SizedBox(height: MortgageSpace.gapL),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                _Tag(
-                  text: request!.totalLabel,
-                  icon: Icons.account_balance_wallet_outlined,
-                ),
-                _Tag(
-                  text: request!.monthLabel,
-                  icon: Icons.event_repeat_outlined,
-                ),
-                _Tag(text: request!.yearPerLabel, icon: Icons.percent_rounded),
-              ],
-            ),
+            _Breakdown(breakdown: breakdown),
           ],
         ],
       ),
@@ -138,11 +119,145 @@ class MortgageResultCard extends StatelessWidget {
   }
 }
 
+/// 本期本息拆分：两格文字 + 底部比例条。
+///
+/// 用「色点 + 文字」而不是图标：本金/利息是同一维度的两个数值，
+/// 并排等宽比图标更能对齐比较；色点同时充当比例条的图例，无需额外说明。
+class _Breakdown extends StatelessWidget {
+  const _Breakdown({required this.breakdown});
+
+  final MortgageBreakdown breakdown;
+
+  @override
+  Widget build(BuildContext context) {
+    // 千分比转整数 flex，各段至少占 1‰，避免极小值被挤没。
+    final int principalFlex = (breakdown.principalRatio * 1000)
+        .round()
+        .clamp(1, 999);
+
+    return Column(
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: _BreakdownCell(
+                label: '本金',
+                amount: breakdown.principal,
+                color: MortgageColors.principal,
+              ),
+            ),
+            const SizedBox(width: MortgageSpace.gapS),
+            Expanded(
+              child: _BreakdownCell(
+                label: '利息',
+                amount: breakdown.interest,
+                color: MortgageColors.interest,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: MortgageSpace.gapM),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: SizedBox(
+            height: 6,
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  flex: principalFlex,
+                  child: const ColoredBox(color: MortgageColors.principal),
+                ),
+                Expanded(
+                  flex: 1000 - principalFlex,
+                  child: const ColoredBox(color: MortgageColors.interest),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BreakdownCell extends StatelessWidget {
+  const _BreakdownCell({
+    required this.label,
+    required this.amount,
+    required this.color,
+  });
+
+  final String label;
+  final double amount;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: MortgageColors.fieldBg,
+        borderRadius: BorderRadius.circular(MortgageSize.radiusField),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: MortgageColors.textHint,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text.rich(
+            TextSpan(
+              children: <InlineSpan>[
+                TextSpan(
+                  text: mortgageFormatAmount(amount),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    color: MortgageColors.textMain,
+                    fontFeatures: <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+                const TextSpan(
+                  text: ' 元',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: MortgageColors.textHint,
+                  ),
+                ),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Tag extends StatelessWidget {
-  const _Tag({required this.text, this.icon});
+  const _Tag({required this.text});
 
   final String text;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -152,22 +267,13 @@ class _Tag extends StatelessWidget {
         color: MortgageColors.fieldBg,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (icon != null) ...<Widget>[
-            Icon(icon, size: 13, color: MortgageColors.textHint),
-            const SizedBox(width: 5),
-          ],
-          Text(
-            text,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: MortgageColors.textSub,
-            ),
-          ),
-        ],
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: MortgageColors.textSub,
+        ),
       ),
     );
   }

@@ -23,18 +23,24 @@ class AnniversaryHeartPainter extends CustomPainter {
   static const double _logicalW = 340;
   static const double _logicalH = 180;
 
+  /// 署名视觉中心：水平取画布中心（心形左右对称，轴必定在 x=170），
+  /// 垂直取 88 而非几何中点 80 —— 心形顶部有凹陷、底部收窄，
+  /// 纯几何居中会让名字显得偏上，88 才是肉眼认定的「心形中间」。
+  static const Offset _signatureCenter = Offset(_logicalW / 2, 88);
+
+  // 左右两半的控制点关于 x=170 镜像对称，使心形本身居中于画布、不留偏侧空白。
   static const List<Offset> _left = <Offset>[
-    Offset(150, 140),
-    Offset(30, 72),
-    Offset(70, 20),
-    Offset(150, 60),
+    Offset(170, 140),
+    Offset(50, 72),
+    Offset(90, 20),
+    Offset(170, 60),
   ];
 
   static const List<Offset> _right = <Offset>[
-    Offset(150, 60),
-    Offset(230, 20),
-    Offset(270, 72),
-    Offset(150, 140),
+    Offset(170, 60),
+    Offset(250, 20),
+    Offset(290, 72),
+    Offset(170, 140),
   ];
 
   static Offset _bezier(List<Offset> points, double t) {
@@ -152,13 +158,16 @@ class AnniversaryHeartPainter extends CustomPainter {
       totalWidth += painter.width + (i == chars.length - 1 ? 0 : 6);
     }
 
-    double x = _logicalW / 2 - totalWidth / 2;
-    const double y = 92;
+    // 按整块文字的实际高度垂直居中，而不是写死一个 y：
+    // 字号或字体 metrics 变化时名字仍然落在心形正中，不会又偏向底尖。
+    final double textHeight = painters.first.height;
+    double x = _signatureCenter.dx - totalWidth / 2;
+    final double y = _signatureCenter.dy - textHeight / 2;
     for (int i = 0; i < painters.length; i++) {
       final double appear = textProgress * chars.length - i;
       if (appear > 0) {
         canvas.saveLayer(
-          Rect.fromLTWH(x - 4, y - 8, painters[i].width + 8, 40),
+          Rect.fromLTWH(x - 4, y - 8, painters[i].width + 8, textHeight + 16),
           Paint()
             ..color = Colors.white.withValues(alpha: appear.clamp(0.0, 1.0)),
         );

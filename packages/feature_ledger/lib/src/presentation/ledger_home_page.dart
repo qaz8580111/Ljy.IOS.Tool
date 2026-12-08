@@ -156,7 +156,7 @@ class _LedgerHomePageState extends State<LedgerHomePage> {
       padding: const EdgeInsets.symmetric(horizontal: LedgerSpace.pageH),
       child: Row(
         children: <Widget>[
-          const SizedBox(width: 40),
+          _HeaderBackButton(onTap: () => _route.pop<bool>(false)),
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -494,6 +494,41 @@ class _LedgerHomePageState extends State<LedgerHomePage> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 头部返回键：仅在页面可出栈（从宫格 push 打开）时出现。
+///
+/// 记账既可作为「我的应用」Tab 常驻，也可从首页 push 全屏打开：
+/// 前者是分支导航栈的根页面，不该有返回键；后者必须能退回首页。
+/// 用 [ModalRoute.canPop] 判断，Tab 与全屏两种形态共用同一份头部代码。
+/// 不可返回时返回等宽占位，保证标题始终视觉居中。
+class _HeaderBackButton extends StatelessWidget {
+  const _HeaderBackButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!(ModalRoute.of(context)?.canPop ?? false)) {
+      return const SizedBox(width: 40);
+    }
+    return SizedBox(
+      width: 40,
+      height: LedgerSize.headerH,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: const Align(
+          alignment: Alignment.centerLeft,
+          child: Icon(
+            Icons.arrow_back_ios_new,
+            size: 18,
+            color: Colors.white,
+          ),
         ),
       ),
     );

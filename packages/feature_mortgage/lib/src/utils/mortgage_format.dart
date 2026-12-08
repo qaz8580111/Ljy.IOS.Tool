@@ -5,19 +5,6 @@ library;
 String mortgageFormatAmount(double value) =>
     _thousands(value.toStringAsFixed(2));
 
-/// 去掉多余小数：`3.5500` → `3.55`，`4.0` → `4`。
-String mortgageTrimZero(double value) {
-  final String text = value.toStringAsFixed(4);
-  final String trimmed = text
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
-  return trimmed.isEmpty ? '0' : trimmed;
-}
-
-/// 万元展示：`713188.62` → `71.32 万`。
-String mortgageFormatWan(double value) =>
-    '${(value / 10000).toStringAsFixed(2)} 万';
-
 String _thousands(String text) {
   final int dot = text.indexOf('.');
   final String intPart = dot < 0 ? text : text.substring(0, dot);

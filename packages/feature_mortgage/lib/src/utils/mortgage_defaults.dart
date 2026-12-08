@@ -1,11 +1,8 @@
-/// 房贷计算默认参数与校验上限（集中管理，避免散落）。
+/// 房贷输入上限（集中管理，避免散落）。
 ///
-/// 默认值沿用小程序原版：713188.62 元 / 289 个月 / 3.55%。
+/// 默认值不在这里：输入框的预填由 `MortgageLedger` 按当前日期实时推导，
+/// 见 `domain/mortgage_ledger.dart`。
 abstract final class MortgageDefaults {
-  static const String total = '713188.62';
-  static const String month = '289';
-  static const String yearPer = '3.55';
-
   /// 贷款金额上限：1 亿元。
   static const double maxTotal = 100000000;
 

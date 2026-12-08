@@ -20,50 +20,23 @@ class MortgageRequest {
     'month': month,
     'yearPer': yearPer,
   };
-
-  /// 表单快照：用于结果卡上回显本次测算的输入。
-  String get totalLabel => total >= 10000
-      ? '${(total / 10000).toStringAsFixed(2)} 万'
-      : '${total.toStringAsFixed(2)} 元';
-
-  String get monthLabel => '$month 期';
-
-  String get yearPerLabel => '${_trimZero(yearPer)}%';
-
-  static String _trimZero(double value) {
-    final String text = value.toStringAsFixed(4);
-    return text
-        .replaceFirst(RegExp(r'0+$'), '')
-        .replaceFirst(RegExp(r'\.$'), '');
-  }
 }
 
 /// 房贷计算结果。
 ///
 /// 接口返回纯文本（如 `每月还[3674.66]元`），因此：
-/// - [raw] 原样保留，保证任何格式都能完整展示；
+/// - [raw] 保留接口原文，用于结果卡切换时的 key；
 /// - [monthly] 从方括号或「xx元」中解析出的月供，供大字号高亮；
-/// - 解析不到时 [monthly] 为 null，只展示 [raw]。
+/// - 解析不到时 [monthly] 为 null，结果卡只展示标题。
 class MortgageResult {
-  const MortgageResult({required this.raw, required this.lines, this.monthly});
+  const MortgageResult({required this.raw, this.monthly});
 
   final String raw;
-  final List<String> lines;
   final double? monthly;
 
   factory MortgageResult.parse(String raw) {
     final String text = raw.trim();
-    final List<String> lines = text
-        .split(RegExp(r'\r?\n'))
-        .map((String line) => line.trim())
-        .where((String line) => line.isNotEmpty)
-        .toList(growable: false);
-
-    return MortgageResult(
-      raw: text,
-      lines: lines,
-      monthly: _parseMonthly(text),
-    );
+    return MortgageResult(raw: text, monthly: _parseMonthly(text));
   }
 
   /// 优先取方括号内的金额（当前线上格式），否则取第一个「xx元」。
@@ -82,4 +55,50 @@ class MortgageResult {
     }
     return null;
   }
+}
+
+/// 本期本息拆分：利息 = 剩余本金 × 月利率，本金 = 月供 − 利息。
+///
+/// 先按「分」四舍五入再倒推本金，保证 `本金 + 利息 == 月供`，
+/// 与银行账单的拆分口径一致（不会出现 0.01 的凑整差）。
+class MortgageBreakdown {
+  const MortgageBreakdown({
+    required this.principal,
+    required this.interest,
+    required this.monthly,
+  });
+
+  /// 本期本金（元）。
+  final double principal;
+
+  /// 本期利息（元）。
+  final double interest;
+
+  /// 月供（元），等于 [principal] + [interest]。
+  final double monthly;
+
+  /// 参数不成立（月供/本金/利率非正）时返回 null，调用方不渲染拆分。
+  static MortgageBreakdown? of({
+    required MortgageRequest request,
+    required double monthly,
+  }) {
+    if (monthly <= 0 || request.total <= 0 || request.yearPer <= 0) {
+      return null;
+    }
+    final double interest = _toCents(
+      request.total * request.yearPer / 100 / 12,
+    );
+    final double principal = _toCents(monthly - interest);
+    if (principal < 0) return null;
+    return MortgageBreakdown(
+      principal: principal,
+      interest: interest,
+      monthly: monthly,
+    );
+  }
+
+  /// 本金占月供的比例，用于比例条；月供为 0 时返回 0。
+  double get principalRatio => monthly <= 0 ? 0 : principal / monthly;
+
+  static double _toCents(double value) => (value * 100).roundToDouble() / 100;
 }
