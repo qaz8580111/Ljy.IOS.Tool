@@ -30,6 +30,8 @@ dependencies:
     path: packages/feature_blog
   feature_ledger:
     path: packages/feature_ledger
+  feature_anniversary:
+    path: packages/feature_anniversary
 
 dev_dependencies:
   flutter_test:

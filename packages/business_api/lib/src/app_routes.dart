@@ -104,4 +104,7 @@ abstract final class AppRoutes {
   /// 构造记账深链，[id] 为空表示新增。
   static String ledgerEditor({int? id}) =>
       id == null ? ledgerEdit : '$ledgerEdit?id=$id';
+
+  /// 纪念日：纯本地计算，单页无子路由。
+  static const String anniversary = '/anniversary';
 }

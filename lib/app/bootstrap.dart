@@ -1,5 +1,6 @@
 import 'package:app_core/app_core.dart';
 import 'package:business_api/business_api.dart';
+import 'package:feature_anniversary/feature_anniversary.dart';
 import 'package:feature_attendance/feature_attendance.dart';
 import 'package:feature_blog/feature_blog.dart';
 import 'package:feature_ledger/feature_ledger.dart';
@@ -33,6 +34,7 @@ Future<void> bootstrap() async {
       AttendanceModule(),
       BlogModule(),
       LedgerModule(),
+      AnniversaryModule(),
     ],
   );
   await runtime.preload();
