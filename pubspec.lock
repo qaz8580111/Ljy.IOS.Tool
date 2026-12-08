@@ -164,6 +164,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  feature_ledger:
+    dependency: "direct main"
+    description:
+      path: "packages/feature_ledger"
+      relative: true
+    source: path
+    version: "0.1.0"
   feature_reader:
     dependency: "direct main"
     description:

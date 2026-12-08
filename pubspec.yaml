@@ -28,6 +28,8 @@ dependencies:
     path: packages/feature_attendance
   feature_blog:
     path: packages/feature_blog
+  feature_ledger:
+    path: packages/feature_ledger
 
 dev_dependencies:
   flutter_test:

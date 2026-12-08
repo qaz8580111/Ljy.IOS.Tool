@@ -76,4 +76,32 @@ abstract final class AppRoutes {
     final String base = '$blog/edit/type?type=$type';
     return id == null ? base : '$base&id=$id';
   }
+
+  /// 理财记账：模块根路径即账单首页。
+  static const String ledger = '/ledger';
+
+  /// 账单详情，`:id` 为记录主键。
+  static const String ledgerDetailPattern = '$ledger/detail/:id';
+
+  /// 模块内相对路径，宿主拼接模块前缀后得到 [ledgerDetailPattern]。
+  static const String ledgerDetailRelative = '/detail/:id';
+
+  /// 记一笔 / 编辑账单，新增不带参数，编辑带 `?id=`。
+  static const String ledgerEdit = '$ledger/edit';
+
+  /// 模块内相对路径，宿主拼接模块前缀后得到 [ledgerEdit]。
+  static const String ledgerEditRelative = '/edit';
+
+  /// 统计图表。
+  static const String ledgerChart = '$ledger/chart';
+
+  /// 模块内相对路径，宿主拼接模块前缀后得到 [ledgerChart]。
+  static const String ledgerChartRelative = '/chart';
+
+  /// 构造账单详情深链。
+  static String ledgerDetail(int id) => '$ledger/detail/$id';
+
+  /// 构造记账深链，[id] 为空表示新增。
+  static String ledgerEditor({int? id}) =>
+      id == null ? ledgerEdit : '$ledgerEdit?id=$id';
 }
