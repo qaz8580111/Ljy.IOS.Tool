@@ -1,6 +1,7 @@
 import 'package:app_core/app_core.dart';
 import 'package:business_api/business_api.dart';
 import 'package:feature_attendance/feature_attendance.dart';
+import 'package:feature_blog/feature_blog.dart';
 import 'package:feature_reader/feature_reader.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
@@ -29,6 +30,7 @@ Future<void> bootstrap() async {
     modules: const <AppModule>[
       ReaderModule(),
       AttendanceModule(),
+      BlogModule(),
     ],
   );
   await runtime.preload();

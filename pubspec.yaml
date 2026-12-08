@@ -26,6 +26,8 @@ dependencies:
     path: packages/feature_reader
   feature_attendance:
     path: packages/feature_attendance
+  feature_blog:
+    path: packages/feature_blog
 
 dev_dependencies:
   flutter_test:

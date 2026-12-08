@@ -30,4 +30,50 @@ abstract final class AppRoutes {
 
   /// 日常考勤：模块根路径即查询页（考勤记录 / 工作流 / 加班统计）。
   static const String attendance = '/attendance';
+
+  /// 个人博客：模块根路径即博客中心。
+  static const String blog = '/blog';
+
+  /// 内容列表，`:type` 取值 1 博文 / 2 随笔 / 3 日志。
+  static const String blogListPattern = '$blog/list/:type';
+
+  /// 模块内相对路径，宿主拼接模块前缀后得到 [blogListPattern]。
+  static const String blogListRelative = '/list/:type';
+
+  /// 内容详情（只读渲染），`:id` 为内容主键。
+  static const String blogDetailPattern = '$blog/detail/:type/:id';
+
+  /// 模块内相对路径，宿主拼接模块前缀后得到 [blogDetailPattern]。
+  static const String blogDetailRelative = '/detail/:type/:id';
+
+  /// 博文编辑（独立富文本编辑页）。
+  static const String blogEditRelative = '/edit/article';
+
+  /// 随笔 / 日志编辑。
+  static const String blogNoteEditRelative = '/edit/note';
+
+  /// 分类编辑（博文分类 / 技术分类 / 标签 / 随笔分类）。
+  static const String blogTypeEditRelative = '/edit/type';
+
+  /// 构造内容列表深链。
+  static String blogList(int type) => '$blog/list/$type';
+
+  /// 构造内容详情深链。
+  static String blogDetail(int type, int id) => '$blog/detail/$type/$id';
+
+  /// 构造博文编辑深链，[id] 为空表示新增。
+  static String blogEdit({int? id}) =>
+      id == null ? '$blog/edit/article' : '$blog/edit/article?id=$id';
+
+  /// 构造随笔 / 日志编辑深链，[id] 为空表示新增。
+  static String blogNoteEdit(int type, {int? id}) {
+    final String base = '$blog/edit/note?type=$type';
+    return id == null ? base : '$base&id=$id';
+  }
+
+  /// 构造分类编辑深链，[id] 为空表示新增。
+  static String blogTypeEdit(int type, {int? id}) {
+    final String base = '$blog/edit/type?type=$type';
+    return id == null ? base : '$base&id=$id';
+  }
 }
