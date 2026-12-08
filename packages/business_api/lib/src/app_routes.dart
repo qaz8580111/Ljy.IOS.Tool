@@ -107,4 +107,7 @@ abstract final class AppRoutes {
 
   /// 纪念日：纯本地计算，单页无子路由。
   static const String anniversary = '/anniversary';
+
+  /// 房贷计算：单页工具型业务，无子路由。
+  static const String mortgage = '/mortgage';
 }

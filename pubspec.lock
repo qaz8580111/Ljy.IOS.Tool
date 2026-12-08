@@ -178,6 +178,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  feature_mortgage:
+    dependency: "direct main"
+    description:
+      path: "packages/feature_mortgage"
+      relative: true
+    source: path
+    version: "0.1.0"
   feature_reader:
     dependency: "direct main"
     description:

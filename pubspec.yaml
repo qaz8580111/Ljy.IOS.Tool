@@ -32,6 +32,8 @@ dependencies:
     path: packages/feature_ledger
   feature_anniversary:
     path: packages/feature_anniversary
+  feature_mortgage:
+    path: packages/feature_mortgage
 
 dev_dependencies:
   flutter_test:
