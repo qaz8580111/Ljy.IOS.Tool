@@ -38,8 +38,6 @@ class MyAppsService extends ChangeNotifier {
   List<String> get tabIds =>
       UnmodifiableListView<String>(_ids.take(tabBarLimit).toList(growable: false));
 
-  bool get isEmpty => _ids.isEmpty;
-
   bool contains(String id) => _ids.contains(id);
 
   bool isInTabBar(String id) => tabIds.contains(id);

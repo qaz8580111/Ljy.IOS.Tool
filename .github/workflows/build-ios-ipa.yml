@@ -9,7 +9,7 @@ on:
 jobs:
   build:
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -25,16 +25,57 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
-      - name: Build iOS (no codesign)
-        run: flutter build ios --release --no-codesign
+      - name: Precache iOS artifacts
+        run: flutter precache --ios
+
+      # 只做工程配置：生成 Generated.xcconfig / flutter_export_environment.sh / SPM 插件包，不跑 xcodebuild。
+      # 不再直接使用 `flutter build ios --release --no-codesign`：该命令在构建失败且解析不到
+      # 具体 xcresult 问题时只会输出误导性的 "requires a selected Development Team" 兜底提示
+      # （flutter_tools/ios/mac.dart 中 diagnoseXcodeBuildFailure 的 fallback），真实错误被吞掉。
+      - name: Prepare Xcode project
+        run: flutter build ios --release --config-only --no-codesign
+
+      # 直接调用 xcodebuild 并显式关闭签名，产出未签名的 Runner.app。
+      - name: Build iOS (unsigned)
+        run: |
+          set -o pipefail
+          cd ios
+          xcodebuild \
+            -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$GITHUB_WORKSPACE/build/ios_ci" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            build 2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild.log"
+
+      # 失败时把真实报错直接打到 Actions 控制台，避免只看得到 Flutter 的兜底提示。
+      - name: Show build errors
+        if: failure()
+        run: |
+          LOG="$GITHUB_WORKSPACE/xcodebuild.log"
+          if [ -f "$LOG" ]; then
+            echo "===== error 行 ====="
+            grep -n -E "error:|Failed to package|Failed to copy Flutter framework|The following build commands failed" "$LOG" | tail -n 60 || true
+            echo "===== 日志末尾 120 行 ====="
+            tail -n 120 "$LOG"
+          else
+            echo "未生成 xcodebuild.log：失败发生在工程配置阶段（flutter build --config-only）。"
+          fi
 
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
-          cd build/ios/iphoneos
-          rm -rf Payload LjyApp.ipa
-          mkdir Payload
-          cp -R Runner.app Payload/
+          APP="build/ios_ci/Build/Products/Release-iphoneos/Runner.app"
+          test -d "$APP"
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          cd build/ipa
           zip -qry LjyApp.ipa Payload
           unzip -l LjyApp.ipa | head -n 30
 
@@ -42,5 +83,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: LjyApp-unsigned-ipa
-          path: build/ios/iphoneos/LjyApp.ipa
+          path: build/ipa/LjyApp.ipa
           if-no-files-found: error
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: xcodebuild.log
+          if-no-files-found: warn
