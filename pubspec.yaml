@@ -40,5 +40,11 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
+# flutter_html 3.0.0 调用了 html 包内部的顶层 matches()，该函数在 html 0.15.7
+# 中被移除（patch 版本破坏性变更），导致 iOS 内核编译报 "Method not found: 'matches'"。
+# 锁定到仍提供该 API 的 0.15.6；flutter_html 修复后可删除本段。
+dependency_overrides:
+  html: 0.15.6
+
 flutter:
   uses-material-design: true
