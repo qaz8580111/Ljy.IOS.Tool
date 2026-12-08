@@ -24,6 +24,8 @@ dependencies:
     path: packages/business_api
   feature_reader:
     path: packages/feature_reader
+  feature_attendance:
+    path: packages/feature_attendance
 
 dev_dependencies:
   flutter_test:

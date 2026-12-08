@@ -27,4 +27,7 @@ abstract final class AppRoutes {
     final String path = '$reader/book/${Uri.encodeComponent(bookId)}';
     return readChapter == null ? path : '$path?readChapter=$readChapter';
   }
+
+  /// 日常考勤：模块根路径即查询页（考勤记录 / 工作流 / 加班统计）。
+  static const String attendance = '/attendance';
 }
