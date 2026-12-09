@@ -8,28 +8,10 @@ enum ReaderPageMode { slide, scroll }
 /// 阅读背景主题。
 enum ReaderThemeMode { white, sepia, green, dark }
 
-/// 字体方案：只使用系统自带中文字体，避免引入字体资源与包体积增长。
-enum ReaderFontFamily {
-  system('系统默认', null, 'system'),
-  song('宋体', 'Songti SC', 'song'),
-  hei('黑体', 'Heiti SC', 'hei'),
-  kai('楷体', 'Kaiti SC', 'kai');
-
-  const ReaderFontFamily(this.label, this.fontFamily, this.key);
-
-  final String label;
-  final String? fontFamily;
-  final String key;
-
-  static ReaderFontFamily fromKey(String? key) {
-    return values.firstWhere(
-      (ReaderFontFamily item) => item.key == key,
-      orElse: () => ReaderFontFamily.system,
-    );
-  }
-}
-
 /// 阅读配置（本地持久化）。
+///
+/// 不含字体方案：系统字体名（Songti SC 等）只在 iOS 可用，其他平台会静默回落，
+/// 而自带中文字体资源体积过大，因此正文统一使用系统默认字体。
 @immutable
 class ReaderConfig {
   const ReaderConfig({
@@ -37,7 +19,6 @@ class ReaderConfig {
     this.lineHeight = 1.8,
     this.pageMode = ReaderPageMode.slide,
     this.theme = ReaderThemeMode.white,
-    this.fontFamily = ReaderFontFamily.system,
   });
 
   factory ReaderConfig.fromJson(Map<String, dynamic> json) {
@@ -52,7 +33,6 @@ class ReaderConfig {
         (ReaderThemeMode mode) => mode.name == json['theme'],
         orElse: () => ReaderThemeMode.white,
       ),
-      fontFamily: ReaderFontFamily.fromKey(readerAsNullableString(json['font_family'])),
     ).normalized();
   }
 
@@ -65,21 +45,18 @@ class ReaderConfig {
   final double lineHeight;
   final ReaderPageMode pageMode;
   final ReaderThemeMode theme;
-  final ReaderFontFamily fontFamily;
 
   ReaderConfig copyWith({
     double? fontSize,
     double? lineHeight,
     ReaderPageMode? pageMode,
     ReaderThemeMode? theme,
-    ReaderFontFamily? fontFamily,
   }) {
     return ReaderConfig(
       fontSize: fontSize ?? this.fontSize,
       lineHeight: lineHeight ?? this.lineHeight,
       pageMode: pageMode ?? this.pageMode,
       theme: theme ?? this.theme,
-      fontFamily: fontFamily ?? this.fontFamily,
     );
   }
 
@@ -96,7 +73,6 @@ class ReaderConfig {
       'line_height': lineHeight,
       'page_mode': pageMode.name,
       'theme': theme.name,
-      'font_family': fontFamily.key,
     };
   }
 }

@@ -1,6 +1,8 @@
 import 'package:app_core/app_core.dart';
 import 'package:app_ui/app_ui.dart';
 import 'package:business_api/business_api.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/attendance_models.dart';
@@ -24,6 +26,9 @@ class _AttendanceWorkflowTabState extends State<AttendanceWorkflowTab> {
 
   late final AttendanceWorkflowController _controller;
 
+  /// 当前展开了删除按钮的记录主键，同一时间只展开一条。
+  int? _revealedId;
+
   @override
   void initState() {
     super.initState();
@@ -41,7 +46,11 @@ class _AttendanceWorkflowTabState extends State<AttendanceWorkflowTab> {
   }
 
   Future<void> _search() async {
-    final String message = await _controller.search();
+    setState(() => _revealedId = null);
+    _toast(await _controller.search());
+  }
+
+  void _toast(String message) {
     if (!mounted || message.isEmpty) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -277,24 +286,8 @@ class _AttendanceWorkflowTabState extends State<AttendanceWorkflowTab> {
           itemCount: _controller.entries.length,
           separatorBuilder: (BuildContext context, int index) =>
               const SizedBox(height: 10),
-          itemBuilder: (BuildContext context, int index) {
-            return Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0x0F000000)),
-              ),
-              child: Text(
-                _controller.entries[index],
-                style: const TextStyle(
-                  fontSize: 14,
-                  height: 1.8,
-                  color: Color(0xFF444444),
-                ),
-              ),
-            );
-          },
+          itemBuilder: (BuildContext context, int index) =>
+              _buildRecordCard(_controller.entries[index]),
         ),
         if (_controller.loading)
           const Positioned.fill(
@@ -311,5 +304,117 @@ class _AttendanceWorkflowTabState extends State<AttendanceWorkflowTab> {
           ),
       ],
     );
+  }
+
+  /// 审批记录卡片：长按揭示删除按钮，再点击按钮走二次确认。
+  ///
+  /// 不用左滑删除：卡片是高大多行文本块，横向拖动容易与纵向滚动混淆，
+  /// 且在 iOS 上从左边缘起滑会与系统「侧滑返回」手势冲突。
+  Widget _buildRecordCard(WorkflowRecord record) {
+    final bool revealed = _revealedId == record.id;
+    final bool deleting = _controller.deleting.contains(record.id);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onLongPress: record.deletable && !deleting
+          ? () {
+              HapticFeedback.mediumImpact();
+              setState(() => _revealedId = revealed ? null : record.id);
+            }
+          : null,
+      // 展开状态下点击卡片任意位置收起，避免误触其他卡片。
+      onTap: revealed ? () => setState(() => _revealedId = null) : null,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: revealed ? const Color(0x33FF3B30) : const Color(0x0F000000),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              record.content,
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.8,
+                color: Color(0xFF444444),
+              ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 180),
+              alignment: Alignment.topRight,
+              child: revealed
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: SizedBox(
+                          height: 32,
+                          child: TextButton.icon(
+                            onPressed: deleting ? null : () => _confirmDelete(record),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFFFF3B30),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 10),
+                              minimumSize: const Size(0, 32),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            icon: deleting
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.delete_outline, size: 18),
+                            label: const Text(
+                              '删除',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(WorkflowRecord record) async {
+    final bool? confirmed = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => CupertinoAlertDialog(
+        title: const Text('删除审批记录'),
+        content: const Text('删除后该记录不再出现在审批列表中，且无法恢复。'),
+        actions: <Widget>[
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: true,
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    _toast(await _controller.deleteRecord(record));
+    if (mounted) setState(() => _revealedId = null);
   }
 }

@@ -104,25 +104,6 @@ class _ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
                 onChanged: (double value) =>
                     _update(_config.copyWith(lineHeight: value)),
               ),
-              const SizedBox(height: 8),
-              _label('字体', palette),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: ReaderFontFamily.values
-                    .map(
-                      (ReaderFontFamily family) => _Chip(
-                        label: family.label,
-                        selected: _config.fontFamily == family,
-                        palette: palette,
-                        fontFamily: family.fontFamily,
-                        onTap: () =>
-                            _update(_config.copyWith(fontFamily: family)),
-                      ),
-                    )
-                    .toList(growable: false),
-              ),
               const SizedBox(height: 20),
               _label('阅读方式', palette),
               const SizedBox(height: 10),
@@ -228,7 +209,6 @@ class _Chip extends StatelessWidget {
     required this.selected,
     required this.palette,
     required this.onTap,
-    this.fontFamily,
     this.expanded = false,
   });
 
@@ -236,7 +216,6 @@ class _Chip extends StatelessWidget {
   final bool selected;
   final ReaderPalette palette;
   final VoidCallback onTap;
-  final String? fontFamily;
   final bool expanded;
 
   @override
@@ -257,7 +236,6 @@ class _Chip extends StatelessWidget {
         label,
         style: TextStyle(
           fontSize: 13,
-          fontFamily: fontFamily,
           fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
           color: selected ? const Color(0xFF2F6BFF) : palette.foreground,
         ),

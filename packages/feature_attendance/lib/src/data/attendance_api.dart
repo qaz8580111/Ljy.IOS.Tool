@@ -13,14 +13,21 @@ abstract interface class AttendanceApi {
   });
 
   /// 工作流记录：`POST api/WorkDd/record/workflow`，
-  /// body `{type, startdate, enddate, cate, userId}`，返回纯文本数组。
-  Future<List<String>> fetchWorkflow({
+  /// body `{type, startdate, enddate, cate, userId}`，返回 `[{Id, MainContent}]`。
+  Future<List<WorkflowRecord>> fetchWorkflow({
     required String token,
     required String type,
     required String startDate,
     required String endDate,
     required String cate,
     required String userId,
+  });
+
+  /// 删除审批记录（软删除）：`POST api/WorkDd/record/workflow/delete`，
+  /// body 为主键数组，返回受影响行数。
+  Future<int> deleteWorkflow({
+    required String token,
+    required List<int> ids,
   });
 
   /// 加班统计：`GET api/WorkDd/data/jbinfo`，返回「月份 → 人员列表」。

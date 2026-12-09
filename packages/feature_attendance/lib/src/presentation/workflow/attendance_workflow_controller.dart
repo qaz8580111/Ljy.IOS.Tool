@@ -62,10 +62,13 @@ class AttendanceWorkflowController extends ChangeNotifier {
   String? userId;
   String? userName;
 
-  List<String> entries = const <String>[];
+  List<WorkflowRecord> entries = const <WorkflowRecord>[];
   bool loading = false;
   bool searched = false;
   String? error;
+
+  /// 正在删除的记录主键：用于禁用该条的删除按钮并展示加载态。
+  final Set<int> deleting = <int>{};
 
   bool get isLoggedIn => auth.isLoggedIn;
 
@@ -150,7 +153,7 @@ class AttendanceWorkflowController extends ChangeNotifier {
 
     final String? token = auth.userId;
     if (token == null) {
-      entries = const <String>[];
+      entries = const <WorkflowRecord>[];
       searched = true;
       error = '用户未登录';
       notifyListeners();
@@ -173,17 +176,47 @@ class AttendanceWorkflowController extends ChangeNotifier {
       searched = true;
       return entries.isEmpty ? '未查询到数据' : '查询成功';
     } on AttendanceException catch (exception) {
-      entries = const <String>[];
+      entries = const <WorkflowRecord>[];
       searched = true;
       error = exception.message;
       return exception.message;
     } catch (_) {
-      entries = const <String>[];
+      entries = const <WorkflowRecord>[];
       searched = true;
       error = '获取失败';
       return '获取失败';
     } finally {
       loading = false;
+      notifyListeners();
+    }
+  }
+
+  /// 删除单条审批记录，返回需要 Toast 的文案。
+  ///
+  /// 服务端返回受影响行数为 0 说明记录已被删过，同样从本地列表移除并提示。
+  Future<String> deleteRecord(WorkflowRecord record) async {
+    if (!record.deletable) return '该记录不支持删除';
+    if (deleting.contains(record.id)) return '';
+
+    final String? token = auth.userId;
+    if (token == null) return '用户未登录';
+
+    deleting.add(record.id);
+    notifyListeners();
+
+    try {
+      final int affected =
+          await repository.deleteWorkflow(token: token, id: record.id);
+      entries = entries
+          .where((WorkflowRecord item) => item.id != record.id)
+          .toList(growable: false);
+      return affected > 0 ? '已删除' : '该记录已不存在，已从列表移除';
+    } on AttendanceException catch (exception) {
+      return exception.message;
+    } catch (_) {
+      return '删除失败，请稍后重试';
+    } finally {
+      deleting.remove(record.id);
       notifyListeners();
     }
   }

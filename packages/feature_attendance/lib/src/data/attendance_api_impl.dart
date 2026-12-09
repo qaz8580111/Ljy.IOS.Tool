@@ -32,7 +32,7 @@ class AttendanceApiImpl implements AttendanceApi {
   }
 
   @override
-  Future<List<String>> fetchWorkflow({
+  Future<List<WorkflowRecord>> fetchWorkflow({
     required String token,
     required String type,
     required String startDate,
@@ -53,13 +53,29 @@ class AttendanceApiImpl implements AttendanceApi {
       timeout: type.isEmpty ? null : _syncTimeout,
     );
 
-    // 服务端返回的是可直接展示的多行文本，空项需要剔除。
-    final List<String> entries = <String>[];
-    for (final Object? item in attendanceAsList(data)) {
-      final String text = attendanceAsString(item);
-      if (text.isNotEmpty) entries.add(text);
-    }
-    return entries;
+    // 服务端返回 `[{Id, MainContent}]`，无正文的脏数据直接剔除。
+    return attendanceAsMapList(data)
+        .map(WorkflowRecord.fromJson)
+        .where((WorkflowRecord record) => record.content.isNotEmpty)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<int> deleteWorkflow({
+    required String token,
+    required List<int> ids,
+  }) async {
+    // 与服务端一致：过滤非正主键并去重，避免无意义请求。
+    final List<int> valid =
+        ids.where((int id) => id > 0).toSet().toList(growable: false);
+    if (valid.isEmpty) return 0;
+
+    final Object? data = await _client.postData(
+      'api/WorkDd/record/workflow/delete',
+      token: token,
+      body: valid,
+    );
+    return attendanceAsInt(data);
   }
 
   @override

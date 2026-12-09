@@ -39,6 +39,28 @@ class AttendRecord {
   }
 }
 
+/// 审批记录：`POST api/WorkDd/record/workflow` 返回项。
+///
+/// `Id` 用于删除，`MainContent` 是服务端拼好的多行展示文本。
+class WorkflowRecord {
+  const WorkflowRecord({required this.id, required this.content});
+
+  /// `dd_workflowrecord.Id`；服务端可能返回 0 或负数，这种记录不可删除。
+  final int id;
+  final String content;
+
+  bool get deletable => id > 0;
+
+  factory WorkflowRecord.fromJson(Map<String, dynamic> json) {
+    return WorkflowRecord(
+      id: attendanceAsInt(json['Id'] ?? json['id']),
+      content: attendanceAsString(
+        json['MainContent'] ?? json['mainContent'],
+      ),
+    );
+  }
+}
+
 /// 审批用户：`GET api/WorkDd/user/list` 返回项。
 class WorkUser {
   const WorkUser({required this.appUserId, required this.name});

@@ -68,7 +68,6 @@ TextStyle readerReadingStyle(ReaderConfig config, ReaderPalette palette) {
   return TextStyle(
     fontSize: config.fontSize,
     height: config.lineHeight,
-    fontFamily: config.fontFamily.fontFamily,
     color: palette.foreground,
     letterSpacing: 0.2,
   );

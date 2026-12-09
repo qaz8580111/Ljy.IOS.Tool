@@ -65,7 +65,6 @@ class _ReaderPagedViewState extends State<ReaderPagedView> {
         '${widget.content.chapterIndex}',
         '${widget.config.fontSize}',
         '${widget.config.lineHeight}',
-        widget.config.fontFamily.key,
       ].join('|');
   @override
   void didUpdateWidget(covariant ReaderPagedView oldWidget) {

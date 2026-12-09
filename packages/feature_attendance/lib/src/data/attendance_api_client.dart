@@ -33,10 +33,11 @@ class AttendanceApiClient {
     return _unwrap(response);
   }
 
+  /// [body] 允许传对象数组：部分接口（如删除审批记录）直接以 `List<long>` 作为请求体。
   Future<Object?> postData(
     String path, {
     required String token,
-    Map<String, dynamic>? body,
+    Object? body,
     Duration? timeout,
   }) async {
     final Uri uri = _buildUri(path);

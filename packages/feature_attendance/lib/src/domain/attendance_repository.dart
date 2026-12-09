@@ -15,7 +15,7 @@ class AttendanceRepository {
   }) =>
       api.fetchAttend(token: token, type: type, date: date);
 
-  Future<List<String>> fetchWorkflow({
+  Future<List<WorkflowRecord>> fetchWorkflow({
     required String token,
     required String type,
     required String startDate,
@@ -31,6 +31,13 @@ class AttendanceRepository {
         cate: cate,
         userId: userId,
       );
+
+  /// 删除单条审批记录，返回受影响行数（0 表示服务端已无该记录）。
+  Future<int> deleteWorkflow({
+    required String token,
+    required int id,
+  }) =>
+      api.deleteWorkflow(token: token, ids: <int>[id]);
 
   /// 加班统计：月份按时间倒序排列，默认展示最近一个月。
   Future<AttendanceJbResult> fetchJbInfo({required String token}) async {
