@@ -7,14 +7,14 @@ import 'data/blog_api.dart';
 import 'data/blog_api_impl.dart';
 import 'data/models/blog_models.dart';
 import 'domain/blog_repository.dart';
-import 'presentation/blog_center_page.dart';
 import 'presentation/blog_detail_page.dart';
+import 'presentation/blog_home_page.dart';
 import 'presentation/blog_list_page.dart';
 import 'presentation/edit/blog_article_edit_page.dart';
 import 'presentation/edit/blog_note_edit_page.dart';
 import 'presentation/edit/blog_type_edit_page.dart';
 
-/// 个人博客模块：中心页 `/blog`，内容列表 / 详情 / 独立编辑页。
+/// 个人博客模块：首页 `/blog` 为「博文 / 随笔 / 日志 / 管理」四 tab，列表与编辑为 push 页面。
 class BlogModule extends AppModule {
   const BlogModule();
 
@@ -29,7 +29,7 @@ class BlogModule extends AppModule {
       );
 
   @override
-  Widget buildEntry(BuildContext context) => const BlogCenterPage();
+  Widget buildEntry(BuildContext context) => const BlogHomePage();
 
   @override
   List<ModuleRoute> get routes => <ModuleRoute>[

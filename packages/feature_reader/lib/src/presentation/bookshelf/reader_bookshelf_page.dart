@@ -10,7 +10,13 @@ import 'reader_bookshelf_controller.dart';
 
 /// 书架：封面网格、阅读进度、批量本地移除与下拉刷新。
 class ReaderBookshelfPage extends StatefulWidget {
-  const ReaderBookshelfPage({super.key});
+  const ReaderBookshelfPage({super.key, this.onRequestSearch, this.refreshSignal});
+
+  /// 书架空态「去搜索」的落点：切换到阅读应用的搜索 tab。
+  final VoidCallback? onRequestSearch;
+
+  /// 外部刷新信号：切回书架 tab、或搜索页加入书架后触发静默刷新。
+  final Listenable? refreshSignal;
 
   @override
   State<ReaderBookshelfPage> createState() => _ReaderBookshelfPageState();
@@ -29,12 +35,18 @@ class _ReaderBookshelfPageState extends State<ReaderBookshelfPage> {
       repository: locator.locate<ReaderRepository>(),
       auth: locator.locate<AuthService>(),
     )..load();
+    widget.refreshSignal?.addListener(_onRefreshSignal);
   }
 
   @override
   void dispose() {
+    widget.refreshSignal?.removeListener(_onRefreshSignal);
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onRefreshSignal() {
+    if (mounted) _controller.refresh();
   }
 
   Future<void> _openBook(ReaderShelfBook book) async {
@@ -55,12 +67,8 @@ class _ReaderBookshelfPageState extends State<ReaderBookshelfPage> {
     }
   }
 
-  Future<void> _openSearch() async {
-    await _routes.push(AppRoutes.readerSearch);
-    if (mounted) {
-      await _controller.refresh();
-    }
-  }
+  /// 搜索是阅读应用的独立 tab，这里只做切换，不再压栈。
+  void _openSearch() => widget.onRequestSearch?.call();
 
   Future<void> _confirmDelete() async {
     final int count = _controller.selected.length;
@@ -106,9 +114,8 @@ class _ReaderBookshelfPageState extends State<ReaderBookshelfPage> {
       builder: (BuildContext context, _) {
         _maybeShowWarning();
         return AppPage(
-          title: '阅读',
+          title: '书架',
           actions: <Widget>[
-            TextButton(onPressed: _openSearch, child: const Text('搜索')),
             if (_controller.books.isNotEmpty)
               TextButton(
                 onPressed: _controller.toggleEditing,

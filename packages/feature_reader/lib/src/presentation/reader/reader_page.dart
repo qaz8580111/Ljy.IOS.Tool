@@ -339,23 +339,44 @@ class _ReaderPageState extends State<ReaderPage> {
                     children: <Widget>[
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: IconButton(
-                          onPressed: () => _routes.pop(),
-                          icon: Icon(
-                            Icons.arrow_back_ios_new,
-                            size: 18,
-                            color: palette.foreground,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _routes.pop(),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Icon(
+                                  Icons.arrow_back_ios_new,
+                                  size: 16,
+                                  color: palette.foreground,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  '书架',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: palette.foreground,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                      Text(
-                        _controller.bookName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: palette.foreground,
+                      Padding(
+                        // 左右留出返回区域宽度，长书名不会压到返回控件。
+                        padding: const EdgeInsets.symmetric(horizontal: 72),
+                        child: Text(
+                          _controller.bookName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: palette.foreground,
+                          ),
                         ),
                       ),
                     ],

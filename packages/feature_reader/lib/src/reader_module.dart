@@ -7,11 +7,11 @@ import 'data/reader_api_impl.dart';
 import 'data/reader_chapter_cache.dart';
 import 'data/reader_storage.dart';
 import 'domain/reader_repository.dart';
-import 'presentation/bookshelf/reader_bookshelf_page.dart';
+import 'presentation/home/reader_home_page.dart';
 import 'presentation/reader/reader_page.dart';
 import 'presentation/search/reader_search_page.dart';
 
-/// 小说阅读模块：书架 `/reader`、搜索 `/reader/search`、阅读器 `/reader/book/:bookId`。
+/// 小说阅读模块：书架 / 搜索（应用内 tab）`/reader`、阅读器 `/reader/book/:bookId`。
 class ReaderModule extends AppModule {
   const ReaderModule();
 
@@ -26,7 +26,7 @@ class ReaderModule extends AppModule {
       );
 
   @override
-  Widget buildEntry(BuildContext context) => const ReaderBookshelfPage();
+  Widget buildEntry(BuildContext context) => const ReaderHomePage();
 
   @override
   List<ModuleRoute> get routes => <ModuleRoute>[

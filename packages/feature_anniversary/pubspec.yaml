@@ -13,6 +13,8 @@ dependencies:
 
   app_core:
     path: ../app_core
+  app_ui:
+    path: ../app_ui
   business_api:
     path: ../business_api
 

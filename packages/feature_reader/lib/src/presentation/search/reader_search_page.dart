@@ -9,7 +9,10 @@ import 'reader_search_controller.dart';
 
 /// 搜索：关键词、历史记录与结果列表，点击结果直接进入阅读器。
 class ReaderSearchPage extends StatefulWidget {
-  const ReaderSearchPage({super.key});
+  const ReaderSearchPage({super.key, this.onAddedToShelf});
+
+  /// 加入书架成功后切回书架 tab；为 null 时（独立路由打开）直接返回上一页。
+  final VoidCallback? onAddedToShelf;
 
   @override
   State<ReaderSearchPage> createState() => _ReaderSearchPageState();
@@ -84,7 +87,12 @@ class _ReaderSearchPageState extends State<ReaderSearchPage> {
         behavior: SnackBarBehavior.floating,
       ),
     );
-    Navigator.of(context).pop(true);
+    final VoidCallback? onAdded = widget.onAddedToShelf;
+    if (onAdded != null) {
+      onAdded();
+    } else {
+      Navigator.of(context).maybePop();
+    }
   }
 
   @override

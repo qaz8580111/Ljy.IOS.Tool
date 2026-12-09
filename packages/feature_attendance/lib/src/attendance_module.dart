@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'data/attendance_api.dart';
 import 'data/attendance_api_impl.dart';
 import 'domain/attendance_repository.dart';
-import 'presentation/attendance_page.dart';
+import 'presentation/attendance_home_page.dart';
 
-/// 考勤模块：入口即查询页 `/attendance`，内部三个查询维度不单独占用路由。
+/// 考勤模块：入口即应用首页 `/attendance`，打卡 / 审批 / 统计为主页内的底部导航。
 class AttendanceModule extends AppModule {
   const AttendanceModule();
 
@@ -22,7 +22,7 @@ class AttendanceModule extends AppModule {
       );
 
   @override
-  Widget buildEntry(BuildContext context) => const AttendancePage();
+  Widget buildEntry(BuildContext context) => const AttendanceHomePage();
 
   @override
   Future<void> registerServices(ServiceLocator locator) async {

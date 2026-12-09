@@ -12,13 +12,12 @@ import 'app.dart';
 import 'router/go_router_route_service.dart';
 import 'router/host_router.dart';
 import 'services/host_auth_service.dart';
-import 'services/my_apps_service.dart';
-import 'services/workspace_edit_controller.dart';
+import 'services/recent_apps_service.dart';
 
 /// 启动流程：注册基础设施 -> 预加载指定模块 -> 装配路由 -> 运行宿主。
 ///
 /// 接入业务时只需在 modules 列表追加模块实例，「全部应用」宫格会自动出现；
-/// 用户把它加入「我的应用」后，底部 Tab 与路由分支由 [HostRouter] 自动生成。
+/// 模块以独立全屏页面 push 打开，宿主只保留首页一个常驻页面。
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -43,14 +42,13 @@ Future<void> bootstrap() async {
   );
   await runtime.preload();
 
-  final MyAppsService myApps = await MyAppsService.create(
+  final RecentAppsService recent = await RecentAppsService.create(
     availableIds:
         runtime.modules.map((AppModule module) => module.manifest.id).toSet(),
   );
-  locator.registerSingleton<MyAppsService>(myApps);
-  locator.registerSingleton<WorkspaceEditController>(WorkspaceEditController());
+  locator.registerSingleton<RecentAppsService>(recent);
 
-  final HostRouter hostRouter = HostRouter(runtime: runtime, myApps: myApps);
+  final HostRouter hostRouter = HostRouter(runtime: runtime);
   locator.registerSingleton<RouteService>(
     GoRouterRouteService(() => hostRouter.router),
   );

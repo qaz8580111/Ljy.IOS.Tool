@@ -13,7 +13,7 @@ abstract class AppModule {
 
   ModuleManifest get manifest;
 
-  /// Tab 入口 / 模块根路径 `/reader` 对应的页面。
+  /// 模块根路径（如 `/reader`）对应的入口页面，宿主以全屏页面打开。
   Widget buildEntry(BuildContext context);
 
   /// 模块内部子路由。

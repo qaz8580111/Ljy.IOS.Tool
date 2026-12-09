@@ -1,4 +1,5 @@
 import 'package:app_core/app_core.dart';
+import 'package:app_ui/app_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -101,6 +102,8 @@ class _MortgagePageState extends State<MortgagePage>
         centerTitle: true,
         foregroundColor: Colors.white,
         systemOverlayStyle: SystemUiOverlayStyle.light,
+        // 渐变头部需要自绘返回键，统一使用 AppBackButton 保证图标一致。
+        leading: const AppBackButton(color: Colors.white),
         title: const Text(
           '房贷',
           style: TextStyle(

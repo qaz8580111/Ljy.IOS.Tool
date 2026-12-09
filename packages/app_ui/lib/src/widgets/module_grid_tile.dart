@@ -8,19 +8,12 @@ class ModuleGridTile extends StatelessWidget {
     required this.title,
     this.accent = const Color(0xFF2F6BFF),
     this.onTap,
-    this.badge,
   });
 
   final IconData icon;
   final String title;
   final Color accent;
   final VoidCallback? onTap;
-
-  /// 图标右上角的状态角标（如「已在应用列表中」或编辑态的 +/−），为 null 时不渲染。
-  ///
-  /// 角标可以自带 [GestureDetector]：外层预留了 4px 外扩空间，
-  /// 保证角标（含透明的点击热区）完整落在命中测试范围内。
-  final Widget? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -30,23 +23,18 @@ class ModuleGridTile extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Stack(
-            clipBehavior: Clip.none,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.all(4),
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(icon, size: 25, color: accent),
-                ),
+          // 4px 内边距：图标块四周的呼吸空间，同时让相邻图标不显得拥挤。
+          Padding(
+            padding: const EdgeInsets.all(4),
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
               ),
-              if (badge != null) Positioned(right: -2, top: -2, child: badge!),
-            ],
+              child: Icon(icon, size: 25, color: accent),
+            ),
           ),
           const SizedBox(height: 8),
           Text(

@@ -500,12 +500,10 @@ class _LedgerHomePageState extends State<LedgerHomePage> {
   }
 }
 
-/// 头部返回键：仅在页面可出栈（从宫格 push 打开）时出现。
+/// 头部返回键：统一使用 [AppBackButton]。
 ///
-/// 记账既可作为「我的应用」Tab 常驻，也可从首页 push 全屏打开：
-/// 前者是分支导航栈的根页面，不该有返回键；后者必须能退回首页。
-/// 用 [ModalRoute.canPop] 判断，Tab 与全屏两种形态共用同一份头部代码。
-/// 不可返回时返回等宽占位，保证标题始终视觉居中。
+/// 记账是模块首页，从首页 push 全屏打开；不可出栈时返回等宽占位，
+/// 保证标题始终视觉居中。
 class _HeaderBackButton extends StatelessWidget {
   const _HeaderBackButton({required this.onTap});
 
@@ -519,17 +517,10 @@ class _HeaderBackButton extends StatelessWidget {
     return SizedBox(
       width: 40,
       height: LedgerSize.headerH,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: const Align(
-          alignment: Alignment.centerLeft,
-          child: Icon(
-            Icons.arrow_back_ios_new,
-            size: 18,
-            color: Colors.white,
-          ),
-        ),
+      child: AppBackButton(
+        color: Colors.white,
+        onPressed: onTap,
+        semanticLabel: '返回首页',
       ),
     );
   }

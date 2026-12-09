@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_ui/app_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/anniversary_config.dart';
@@ -67,30 +68,12 @@ class _AnniversaryPageState extends State<AnniversaryPage>
 
   @override
   Widget build(BuildContext context) {
-    final double bottomInset = MediaQuery.paddingOf(context).bottom;
-
-    return Scaffold(
+    return AppPage(
+      title: '纪念日',
       backgroundColor: AnniversaryColors.bg,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: true,
-        iconTheme: const IconThemeData(
-          color: AnniversaryColors.textMain,
-          size: 22,
-        ),
-        title: const Text(
-          '纪念日',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: AnniversaryColors.textMain,
-          ),
-        ),
-      ),
-      body: Stack(
+      // 导航栏保持纯白，与浅灰页面底色区分；返回箭头由 AppPage 统一提供。
+      navigationBarColor: Colors.white,
+      child: Stack(
         children: <Widget>[
           const Positioned(
             top: 0,
@@ -132,7 +115,7 @@ class _AnniversaryPageState extends State<AnniversaryPage>
                   ),
                 ),
               ),
-              _buildHeartSection(bottomInset),
+              _buildHeartSection(),
             ],
           ),
         ],
@@ -169,13 +152,14 @@ class _AnniversaryPageState extends State<AnniversaryPage>
     );
   }
 
-  Widget _buildHeartSection(double bottomInset) {
+  Widget _buildHeartSection() {
+    // 底部安全区由 AppPage 的 SafeArea 统一处理，这里只保留内容间距。
     return Padding(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         AnniversarySpace.pageH,
         0,
         AnniversarySpace.pageH,
-        12 + bottomInset,
+        12,
       ),
       child: SizedBox(
         height: AnniversarySize.canvasH,

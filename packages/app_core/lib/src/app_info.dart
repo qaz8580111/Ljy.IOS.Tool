@@ -9,10 +9,10 @@ class AppInfo {
   const AppInfo._();
 
   /// 语义化版本，对应 pubspec 的 `+` 前半段。
-  static const String version = '1.0.2';
+  static const String version = '1.1.0';
 
   /// 构建号，对应 pubspec 的 `+` 后半段。
-  static const int buildNumber = 3;
+  static const int buildNumber = 4;
 
   /// 界面展示用文案
   static const String label = 'v$version';

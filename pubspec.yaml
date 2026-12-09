@@ -1,7 +1,7 @@
 name: shelltest
 description: "满灵 - 多业务聚合的 Flutter iOS 超级 App 宿主。"
 publish_to: 'none'
-version: 1.0.2+3
+version: 1.1.0+4
 
 environment:
   sdk: ^3.14.2
@@ -9,6 +9,9 @@ environment:
 # 宿主只依赖基础层与业务模块的“包边缘”，不直接依赖模块内部实现。
 dependencies:
   flutter:
+    sdk: flutter
+  # 中文本地化：未接入时 CupertinoNavigationBar 的返回文案会回落成英文 “Back”。
+  flutter_localizations:
     sdk: flutter
   cupertino_icons: ^1.0.8
   material_ui: ^1.12.0
