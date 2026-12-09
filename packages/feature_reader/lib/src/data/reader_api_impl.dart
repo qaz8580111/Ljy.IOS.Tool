@@ -91,6 +91,28 @@ class ReaderApiImpl implements ReaderApi {
   }
 
   @override
+  Future<void> updateProgress({
+    required String token,
+    required String bookId,
+    required String chapterUrl,
+    required int page,
+  }) async {
+    final int shelfId = readerAsInt(bookId);
+    if (shelfId <= 0 || chapterUrl.isEmpty) return;
+    await _client.postData(
+      'api/AppBk/ConfigureBook',
+      token: token,
+      body: <String, dynamic>{
+        'bookShelfId': shelfId,
+        'operateType': 2,
+        // 服务端仅在非空时写入章节、在 > 0 时写入页码。
+        'readChapter': chapterUrl,
+        'readPage': page < 1 ? 1 : page,
+      },
+    );
+  }
+
+  @override
   Future<ReaderChapterContent> fetchChapter({
     required String token,
     required String bookId,

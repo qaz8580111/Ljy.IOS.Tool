@@ -47,6 +47,7 @@ class AttendanceDateField extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onChanged,
+    this.firstDate,
     this.lastDate,
   });
 
@@ -54,17 +55,24 @@ class AttendanceDateField extends StatelessWidget {
   final DateTime value;
   final ValueChanged<DateTime> onChanged;
 
+  /// 可选的下限日期，默认两年前的 1 月 1 日。
+  final DateTime? firstDate;
+
   /// 可选的上限日期，默认今天。
+  ///
+  /// 查询区间的截止日期需要允许选择未来日期，可显式传入远期上限。
   final DateTime? lastDate;
 
   Future<void> _pick(BuildContext context) async {
     final DateTime now = DateTime.now();
+    final DateTime first = firstDate ?? DateTime(now.year - 2, 1, 1);
     final DateTime last = lastDate ?? now;
-    final DateTime initial = value.isAfter(last) ? last : value;
+    DateTime initial = value.isAfter(last) ? last : value;
+    if (initial.isBefore(first)) initial = first;
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime(now.year - 2, 1, 1),
+      firstDate: first,
       lastDate: last,
     );
     if (picked != null) onChanged(picked);

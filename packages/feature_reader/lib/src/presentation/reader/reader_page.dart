@@ -35,6 +35,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   bool _menuVisible = false;
   ReaderPageTurner? _turner;
+  int _drawerOpenToken = 0;
 
   int? _restoredChapterIndex;
   int _restoredPageIndex = 0;
@@ -60,7 +61,10 @@ class _ReaderPageState extends State<ReaderPage> {
   void dispose() {
     unawaited(
       _controller.saveReadingProgress(
-        pageIndex: _restoredPageIndex,
+        // 滚动模式的页码由页内偏移决定，不能沿用进入本章时的页码。
+        pageIndex: _controller.config.pageMode == ReaderPageMode.slide
+            ? _restoredPageIndex
+            : null,
         scrollOffset: _latestScrollOffset,
       ),
     );
@@ -71,8 +75,7 @@ class _ReaderPageState extends State<ReaderPage> {
   int _restorePageFor(ReaderChapter chapter) {
     if (_restoredChapterIndex != chapter.chapterIndex) {
       _restoredChapterIndex = chapter.chapterIndex;
-      final ReaderRestorePoint? point =
-          _controller.restorePointFor(chapter);
+      final ReaderRestorePoint? point = _controller.restorePointFor(chapter);
       _restoredPageIndex = point?.pageIndex ?? 0;
       _restoredOffset = point?.scrollOffset ?? 0;
       _latestScrollOffset = _restoredOffset;
@@ -210,6 +213,7 @@ class _ReaderPageState extends State<ReaderPage> {
         chapters: _controller.chapters,
         currentIndex: _controller.currentPosition,
         palette: palette,
+        openToken: _drawerOpenToken,
         onSelect: _selectChapter,
         onClose: () => Navigator.of(context).pop(),
       ),
@@ -233,7 +237,8 @@ class _ReaderPageState extends State<ReaderPage> {
                     right: 0,
                     child: LinearProgressIndicator(minHeight: 2),
                   ),
-                _buildMenu(palette),              ],
+                _buildMenu(palette),
+              ],
             );
           },
         ),
@@ -263,10 +268,13 @@ class _ReaderPageState extends State<ReaderPage> {
         content: content,
         config: _controller.config,
         palette: palette,
-        chapterLabel: '${chapter.chapterName} · 第 ${chapter.chapterIndex + 1} 章',
+        chapterLabel:
+            '${chapter.chapterName} · 第 ${chapter.chapterIndex + 1} 章',
         restoreOffset: _restoreOffsetFor(chapter),
         onOffsetChanged: (double offset) {
           _latestScrollOffset = offset;
+          // 同步到会话恢复点：切换阅读方式再切回来时仍停在当前位置。
+          _restoredOffset = offset;
           unawaited(_controller.saveReadingProgress(scrollOffset: offset));
         },
         onNextChapter: _controller.nextChapter,
@@ -295,8 +303,7 @@ class _ReaderPageState extends State<ReaderPage> {
   double _restoreOffsetFor(ReaderChapter chapter) {
     if (_restoredChapterIndex != chapter.chapterIndex) {
       _restoredChapterIndex = chapter.chapterIndex;
-      final ReaderRestorePoint? point =
-          _controller.restorePointFor(chapter);
+      final ReaderRestorePoint? point = _controller.restorePointFor(chapter);
       _restoredPageIndex = point?.pageIndex ?? 0;
       _restoredOffset = point?.scrollOffset ?? 0;
       _latestScrollOffset = _restoredOffset;
@@ -324,10 +331,7 @@ class _ReaderPageState extends State<ReaderPage> {
             children: <Widget>[
               Container(
                 color: palette.menuBackground,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 8,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                 child: SizedBox(
                   height: 44,
                   child: Stack(
@@ -374,6 +378,7 @@ class _ReaderPageState extends State<ReaderPage> {
                         palette: palette,
                         onTap: () {
                           _hideMenu();
+                          setState(() => _drawerOpenToken++);
                           _scaffoldKey.currentState?.openDrawer();
                         },
                       ),
@@ -448,10 +453,7 @@ class _MenuAction extends StatelessWidget {
           children: <Widget>[
             Icon(icon, size: 20, color: color),
             const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(fontSize: 11, color: color),
-            ),
+            Text(label, style: TextStyle(fontSize: 11, color: color)),
           ],
         ),
       ),

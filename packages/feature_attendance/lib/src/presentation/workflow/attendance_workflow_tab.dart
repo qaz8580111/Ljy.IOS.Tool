@@ -145,6 +145,8 @@ class _AttendanceWorkflowTabState extends State<AttendanceWorkflowTab> {
                     child: AttendanceDateField(
                       label: '开始',
                       value: _controller.startDate,
+                      // 唯一限制：开始日期不能晚于结束日期。
+                      lastDate: _controller.endDate,
                       onChanged: _controller.setStartDate,
                     ),
                   ),
@@ -153,6 +155,9 @@ class _AttendanceWorkflowTabState extends State<AttendanceWorkflowTab> {
                     child: AttendanceDateField(
                       label: '结束',
                       value: _controller.endDate,
+                      // 截止日期允许选择今天之后的日期。
+                      firstDate: _controller.startDate,
+                      lastDate: DateTime(DateTime.now().year + 5, 12, 31),
                       onChanged: _controller.setEndDate,
                     ),
                   ),

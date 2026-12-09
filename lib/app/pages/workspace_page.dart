@@ -95,6 +95,9 @@ class WorkspacePage extends StatelessWidget {
                           onEnterEdit: () => _enterEdit(edit),
                         ),
                 ),
+                const SizedBox(height: 20),
+                // 版本号跟随宿主 pubspec，出口唯一，便于用户报障时对照。
+                const Center(child: _VersionLabel()),
               ],
             ),
           ),
@@ -630,6 +633,24 @@ class _WelcomeCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 首页底部版本号：只读 [AppInfo.label]，不感知任何业务模块。
+class _VersionLabel extends StatelessWidget {
+  const _VersionLabel();
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      AppInfo.label,
+      style: const TextStyle(
+        fontSize: 12,
+        height: 1.4,
+        letterSpacing: 0.4,
+        color: Color(0xFFB0B0B8),
       ),
     );
   }

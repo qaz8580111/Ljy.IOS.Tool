@@ -3,8 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../../data/models/reader_chapter.dart';
 import 'reader_palette.dart';
 
-/// 目录抽屉：当前章高亮，点击后回调并关闭。
-class ReaderChapterDrawer extends StatelessWidget {
+/// 目录抽屉：当前章高亮，打开时自动滚动到当前章，点击后回调并关闭。
+class ReaderChapterDrawer extends StatefulWidget {
   const ReaderChapterDrawer({
     super.key,
     required this.chapters,
@@ -12,6 +12,7 @@ class ReaderChapterDrawer extends StatelessWidget {
     required this.palette,
     required this.onSelect,
     required this.onClose,
+    this.openToken = 0,
   });
 
   final List<ReaderChapter> chapters;
@@ -20,8 +21,67 @@ class ReaderChapterDrawer extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final VoidCallback onClose;
 
+  /// 每次打开目录递增，用于触发重新定位（章内翻页不改变它）。
+  final int openToken;
+
+  @override
+  State<ReaderChapterDrawer> createState() => _ReaderChapterDrawerState();
+}
+
+class _ReaderChapterDrawerState extends State<ReaderChapterDrawer> {
+  /// 行高固定，才能用偏移公式精确定位当前章。
+  static const double _itemExtent = 46;
+
+  /// 定位时在当前章上方留两行，避免贴顶。
+  static const int _leadingRows = 2;
+
+  late final ScrollController _scrollController = ScrollController(
+    initialScrollOffset: _offsetOf(widget.currentIndex),
+  );
+  int _appliedToken = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _appliedToken = widget.openToken;
+  }
+
+  @override
+  void didUpdateWidget(covariant ReaderChapterDrawer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.openToken != _appliedToken) {
+      _appliedToken = widget.openToken;
+      _scrollToCurrent();
+    }
+  }
+
+  double _offsetOf(int index) {
+    final double raw = (index - _leadingRows) * _itemExtent;
+    return raw < 0 ? 0 : raw;
+  }
+
+  void _scrollToCurrent() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final ScrollPosition position = _scrollController.position;
+      final double target = _offsetOf(widget.currentIndex)
+          .clamp(0.0, position.maxScrollExtent)
+          .toDouble();
+      if (position.pixels != target) {
+        _scrollController.jumpTo(target);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final ReaderPalette palette = widget.palette;
     return SizedBox(
       width: 300,
       child: ColoredBox(
@@ -35,7 +95,7 @@ class ReaderChapterDrawer extends StatelessWidget {
                   children: <Widget>[
                     Expanded(
                       child: Text(
-                        '目录 · 共 ${chapters.length} 章',
+                        '目录 · 共 ${widget.chapters.length} 章',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -45,7 +105,7 @@ class ReaderChapterDrawer extends StatelessWidget {
                     ),
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: onClose,
+                      onTap: widget.onClose,
                       child: Padding(
                         padding: const EdgeInsets.all(6),
                         child: Text(
@@ -63,18 +123,18 @@ class ReaderChapterDrawer extends StatelessWidget {
               Container(height: 0.5, color: palette.divider),
               Expanded(
                 child: ListView.builder(
-                  itemCount: chapters.length,
+                  controller: _scrollController,
+                  itemCount: widget.chapters.length,
+                  itemExtent: _itemExtent,
                   itemBuilder: (BuildContext context, int index) {
-                    final ReaderChapter chapter = chapters[index];
-                    final bool active = index == currentIndex;
+                    final ReaderChapter chapter = widget.chapters[index];
+                    final bool active = index == widget.currentIndex;
                     return GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => onSelect(index),
+                      onTap: () => widget.onSelect(index),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 13,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        alignment: Alignment.centerLeft,
                         decoration: BoxDecoration(
                           border: Border(
                             bottom: BorderSide(

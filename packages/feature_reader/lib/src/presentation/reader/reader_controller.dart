@@ -44,6 +44,8 @@ class ReaderController extends ChangeNotifier {
 
   StreamSubscription<String?>? _subscription;
   Timer? _configTimer;
+  Timer? _reportTimer;
+  String? _reportedSignature;
 
   ReaderStatus status = ReaderStatus.initial;
   ReaderConfig config = const ReaderConfig();
@@ -90,8 +92,8 @@ class ReaderController extends ChangeNotifier {
     notifyListeners();
 
     config = repository.readConfig();
-    _openedBook =
-        repository.readOpenedBook(bookId) ?? repository.findCachedBook(bookId);
+    // 本机记录与服务端缓存（含网页端进度）取更新更晚者。
+    _openedBook = repository.readBookSnapshot(bookId);
 
     try {
       final ReaderChaptersResult result =
@@ -102,23 +104,36 @@ class ReaderController extends ChangeNotifier {
       }
 
       final ReaderProgress? progress = repository.readProgress(bookId);
+      // 服务端记录的最近章节优先，本地进度只用于恢复页码/滚动位置。
+      final String? startUrl =
+          _openedBook?.lastReadChapterUrl ?? result.readChapterUrl;
       int position = 0;
       _restore = null;
 
       if (initialChapterIndex != null) {
         position = _positionOf(initialChapterIndex!);
         initialChapterIndex = null;
-      } else if (progress != null) {
-        position = _positionOfUrl(progress.chapterUrl) ??
-            _positionOf(progress.chapterIndex);
-        _restore = progress;
-        _pageIndex = progress.pageIndex;
-        _scrollOffset = progress.scrollOffset;
       } else {
-        // 首次在本机打开：优先跟随服务端记录的最后阅读章节。
-        final String? serverUrl =
-            result.readChapterUrl ?? _openedBook?.lastReadChapterUrl;
-        position = _positionOfUrl(serverUrl) ?? 0;
+        final int? recordedPosition = _positionOfUrl(startUrl);
+        if (recordedPosition != null) {
+          position = recordedPosition;
+        } else if (progress != null) {
+          position = _positionOfUrl(progress.chapterUrl) ??
+              _positionOf(progress.chapterIndex);
+        }
+      }
+
+      if (progress != null) {
+        final ReaderChapter selected = chapters[position];
+        final bool sameChapter =
+            (progress.chapterUrl != null && progress.chapterUrl!.isNotEmpty)
+                ? progress.chapterUrl == selected.chapterUrl
+                : progress.chapterIndex == selected.chapterIndex;
+        if (sameChapter) {
+          _restore = progress;
+          _pageIndex = progress.pageIndex;
+          _scrollOffset = progress.scrollOffset;
+        }
       }
 
       _position = position;
@@ -174,11 +189,12 @@ class ReaderController extends ChangeNotifier {
     return goToPosition(_position - 1);
   }
 
-  /// 记录当前页 / 滚动偏移，供进度恢复。
+  /// 记录当前页 / 滚动偏移，供进度恢复与服务端同步。
   Future<void> saveReadingProgress({int? pageIndex, double? scrollOffset}) async {
     if (pageIndex != null) _pageIndex = pageIndex;
     if (scrollOffset != null) _scrollOffset = scrollOffset;
     await _persistProgress();
+    _scheduleReport();
   }
 
   /// 首次进入某章时消费一次恢复点，之后不再重复恢复。
@@ -234,6 +250,9 @@ class ReaderController extends ChangeNotifier {
       contentLoading = false;
       notifyListeners();
       _markOpened(chapter);
+      // 章节切换后立即落一次本地进度，避免进度滞后一章。
+      await _persistProgress();
+      unawaited(_reportProgress());
       return true;
     } on ReaderUnauthorizedException catch (exception) {
       contentLoading = false;
@@ -271,13 +290,11 @@ class ReaderController extends ChangeNotifier {
   }
 
   void _markOpened(ReaderChapter chapter) {
-    final ReaderShelfBook book = ReaderShelfBook(
-      bookId: bookId,
-      bookName: bookName,
-      author: _openedBook?.author ?? '',
-      noteUrl: _openedBook?.noteUrl,
-      typeId: _openedBook?.typeId ?? 0,
-    );
+    final String name = bookName;
+    final ReaderShelfBook base = _openedBook ??
+        ReaderShelfBook(bookId: bookId, bookName: name);
+    // 保留封面、类型、服务端更新时间等字段，避免本地记录退化成裸数据。
+    final ReaderShelfBook book = base.copyWith(bookName: name);
     _openedBook = book;
     unawaited(
       repository.markOpened(
@@ -287,6 +304,36 @@ class ReaderController extends ChangeNotifier {
         chapterUrl: chapter.chapterUrl,
       ),
     );
+  }
+
+  /// 上报服务端进度；相同章节 + 页码只上报一次，失败后下次变化会重试。
+  Future<void> _reportProgress() async {
+    final String? token = auth.userId;
+    final ReaderChapter? chapter = currentChapter;
+    if (token == null || chapter == null) return;
+    final String signature = '${chapter.chapterUrl}|$_pageIndex';
+    if (signature == _reportedSignature) return;
+    _reportedSignature = signature;
+    try {
+      await repository.reportProgress(
+        token: token,
+        bookId: bookId,
+        chapterUrl: chapter.chapterUrl,
+        page: _pageIndex + 1,
+      );
+    } catch (_) {
+      // 进度上报失败不打断阅读。
+      _reportedSignature = null;
+    }
+  }
+
+  /// 翻页 / 滚动较频繁，去抖后再上报。
+  void _scheduleReport() {
+    _reportTimer?.cancel();
+    _reportTimer = Timer(const Duration(seconds: 6), () {
+      _reportTimer = null;
+      unawaited(_reportProgress());
+    });
   }
 
   int? _positionOfUrl(String? chapterUrl) {
@@ -329,6 +376,9 @@ class ReaderController extends ChangeNotifier {
   @override
   void dispose() {
     _subscription?.cancel();
+    _reportTimer?.cancel();
+    _reportTimer = null;
+    unawaited(_reportProgress());
     if (_configTimer?.isActive ?? false) {
       _configTimer!.cancel();
       unawaited(repository.saveConfig(config));

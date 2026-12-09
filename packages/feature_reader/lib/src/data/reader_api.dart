@@ -28,6 +28,17 @@ abstract interface class ReaderApi {
     required String bookId,
   });
 
+  /// 上报阅读进度：`POST api/AppBk/ConfigureBook`（`OperateType=2`）
+  ///
+  /// 服务端以 `ReadChapter`（章节 URL）+ `ReadPage`（页码，需 > 0）记录进度，
+  /// 并顺带把书架记录置为“在读”。这是书架与网页端进度的唯一同步通道。
+  Future<void> updateProgress({
+    required String token,
+    required String bookId,
+    required String chapterUrl,
+    required int page,
+  });
+
   /// 正文：`GET api/AppBk/GetChapterContent?bookShelfId=&chapterUrl=`
   Future<ReaderChapterContent> fetchChapter({
     required String token,

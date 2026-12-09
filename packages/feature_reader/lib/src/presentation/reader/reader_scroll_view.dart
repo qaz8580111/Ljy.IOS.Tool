@@ -48,7 +48,7 @@ class _ReaderScrollViewState extends State<ReaderScrollView> {
     super.didUpdateWidget(oldWidget);
     final bool chapterChanged =
         oldWidget.content.bookId != widget.content.bookId ||
-            oldWidget.content.chapterIndex != widget.content.chapterIndex;
+        oldWidget.content.chapterIndex != widget.content.chapterIndex;
     if (chapterChanged) {
       _restoreKey = null;
       final ScrollController? old = _controller;
@@ -71,7 +71,8 @@ class _ReaderScrollViewState extends State<ReaderScrollView> {
     final ScrollController? existing = _controller;
     if (existing != null && _restoreKey == key) return existing;
 
-    existing?.dispose();    final ScrollController created = ScrollController(
+    existing?.dispose();
+    final ScrollController created = ScrollController(
       initialScrollOffset: widget.restoreOffset <= 0 ? 0 : widget.restoreOffset,
     );
     _controller = created;

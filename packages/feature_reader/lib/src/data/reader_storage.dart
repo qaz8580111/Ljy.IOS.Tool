@@ -17,6 +17,7 @@ class ReaderStorage {
   static const String _shelfKey = 'reader.v1.shelf_cache';
   static const String _hiddenKey = 'reader.v1.hidden';
   static const String _historyKey = 'reader.v1.search_history';
+  static const String _chapterTitlesPrefix = 'reader.v1.chapter_titles.';
   static const int searchHistoryLimit = 10;
 
   static Future<ReaderStorage> create() async {
@@ -134,6 +135,49 @@ class ReaderStorage {
 
   Future<void> clearSearchHistory() async {
     await _prefs.remove(_historyKey);
+  }
+
+  // ------------------------------------------------------- 章节标题缓存
+
+  /// 章节标题缓存：`{章节 Url: 章节标题}`。
+  ///
+  /// 服务端书架只回传 `ReadChapter`（章节 Url），没有章节标题，
+  /// 需要借助目录缓存把 Url 还原成书架上可展示的章节名。
+  Map<String, String> readChapterTitles(String bookId) {
+    final Map<String, dynamic>? json =
+        _decodeMap(_prefs.getString('$_chapterTitlesPrefix$bookId'));
+    if (json == null) return <String, String>{};
+    final Map<String, String> result = <String, String>{};
+    json.forEach((String url, Object? value) {
+      if (value is String && value.isNotEmpty) result[url] = value;
+    });
+    return result;
+  }
+
+  String? readChapterTitle(String bookId, String chapterUrl) =>
+      readChapterTitles(bookId)[chapterUrl];
+
+  Future<void> saveChapterTitles(
+    String bookId,
+    Map<String, String> titles,
+  ) async {
+    if (titles.isEmpty) return;
+    await _prefs.setString(
+      '$_chapterTitlesPrefix$bookId',
+      jsonEncode(titles),
+    );
+  }
+
+  Future<void> saveChapterTitle(
+    String bookId,
+    String chapterUrl,
+    String chapterName,
+  ) async {
+    if (chapterUrl.isEmpty || chapterName.isEmpty) return;
+    final Map<String, String> titles = readChapterTitles(bookId);
+    if (titles[chapterUrl] == chapterName) return;
+    titles[chapterUrl] = chapterName;
+    await saveChapterTitles(bookId, titles);
   }
 
   Object? _decode(String? raw) {

@@ -40,6 +40,22 @@ class ReaderRepository {
   Future<void> saveProgress(String bookId, ReaderProgress progress) =>
       storage.writeProgress(bookId, progress);
 
+  /// 把阅读进度写回服务端（`ConfigureBook`，`OperateType=2`）。
+  ///
+  /// 服务端不回传页码，跨设备只能恢复到章节；本机仍以本地进度恢复页码。
+  Future<void> reportProgress({
+    required String token,
+    required String bookId,
+    required String chapterUrl,
+    required int page,
+  }) =>
+      api.updateProgress(
+        token: token,
+        bookId: bookId,
+        chapterUrl: chapterUrl,
+        page: page,
+      );
+
   // ---------------------------------------------------------------- 书架
 
   /// 服务端书架 ∪ 本地阅读记录 − 本地隐藏集合。
@@ -65,23 +81,55 @@ class ReaderRepository {
     final Map<String, ReaderShelfBook> merged = <String, ReaderShelfBook>{};
     for (final ReaderShelfBook book in remote) {
       if (hidden.contains(book.bookId)) continue;
-      merged[book.bookId] = book;
+      merged[book.bookId] = _withRemoteChapterName(book);
     }
     for (final ReaderShelfBook opened in storage.readOpenedBooks()) {
       if (hidden.contains(opened.bookId)) continue;
       final ReaderShelfBook? existing = merged[opened.bookId];
       merged[opened.bookId] = existing == null
           ? opened
-          : existing.copyWith(
-              lastReadChapterIndex: opened.lastReadChapterIndex,
-              lastReadChapterName: opened.lastReadChapterName,
-              lastReadAt: opened.lastReadAt,
-            );
+          : _mergeBook(remote: existing, local: opened);
     }
 
     final List<ReaderShelfBook> books = merged.values.toList()
       ..sort(_sortByRecent);
     return ReaderShelfResult(books: books, warning: warning);
+  }
+
+  /// 服务端只回传 `ReadChapter`（章节 Url），用章节标题缓存还原展示名。
+  ReaderShelfBook _withRemoteChapterName(ReaderShelfBook book) {
+    final String? name = book.lastReadChapterName;
+    if (name != null && name.isNotEmpty) return book;
+    final String? url = book.lastReadChapterUrl;
+    if (url == null || url.isEmpty) return book;
+    final String? resolved = storage.readChapterTitle(book.bookId, url);
+    return resolved == null ? book : book.copyWith(lastReadChapterName: resolved);
+  }
+
+  /// 服务端记录与本机记录取“更新时间更晚者”。
+  ///
+  /// 之前本地恒覆盖远端，导致网页端读到的进度永远无法出现在书架与阅读页。
+  static ReaderShelfBook _mergeBook({
+    required ReaderShelfBook remote,
+    required ReaderShelfBook local,
+  }) {
+    final bool remoteHasPosition =
+        remote.lastReadChapterUrl?.isNotEmpty ?? false;
+    final DateTime? remoteAt = remote.updateTime;
+    final DateTime? localAt = local.lastReadAt;
+    final bool remoteWins = remoteHasPosition &&
+        (localAt == null || (remoteAt != null && remoteAt.isAfter(localAt)));
+
+    if (remoteWins) {
+      // 远端进度更新时，`UpdateTime` 即最近一次阅读时间。
+      return remote.copyWith(lastReadAt: remoteAt);
+    }
+    return remote.copyWith(
+      lastReadChapterIndex: local.lastReadChapterIndex,
+      lastReadChapterName: local.lastReadChapterName,
+      lastReadChapterUrl: local.lastReadChapterUrl,
+      lastReadAt: localAt,
+    );
   }
 
   static int _sortByRecent(ReaderShelfBook a, ReaderShelfBook b) {
@@ -101,6 +149,9 @@ class ReaderRepository {
     String? chapterUrl,
   }) async {
     await storage.unhideBook(book.bookId);
+    if (chapterUrl != null && chapterName != null) {
+      await storage.saveChapterTitle(book.bookId, chapterUrl, chapterName);
+    }
     await storage.saveOpenedBook(
       book.copyWith(
         lastReadAt: DateTime.now(),
@@ -111,9 +162,14 @@ class ReaderRepository {
     );
   }
 
-  /// 本地“打开过”记录，用于补齐深链进入时的书名等信息。
-  ReaderShelfBook? readOpenedBook(String bookId) =>
-      storage.readOpenedMap()[bookId];
+  /// 打开阅读页时的书籍快照：本机记录与服务端缓存取更新更晚者。
+  ReaderShelfBook? readBookSnapshot(String bookId) {
+    final ReaderShelfBook? local = storage.readOpenedMap()[bookId];
+    final ReaderShelfBook? cached = findCachedBook(bookId);
+    if (local == null) return cached;
+    if (cached == null) return local;
+    return _mergeBook(remote: _withRemoteChapterName(cached), local: local);
+  }
 
   /// 从书架缓存中查找书籍，用于深链进入时补全书名与服务端阅读位置。
   ReaderShelfBook? findCachedBook(String bookId) {
@@ -176,8 +232,20 @@ class ReaderRepository {
   Future<ReaderChaptersResult> loadChapters({
     required String token,
     required String bookId,
-  }) =>
-      api.fetchChapters(token: token, bookId: bookId);
+  }) async {
+    final ReaderChaptersResult result = await api.fetchChapters(
+      token: token,
+      bookId: bookId,
+    );
+    // 缓存“章节 Url → 标题”，供书架把服务端 ReadChapter 还原成章节名。
+    if (result.chapters.length != storage.readChapterTitles(bookId).length) {
+      await storage.saveChapterTitles(bookId, <String, String>{
+        for (final ReaderChapter chapter in result.chapters)
+          chapter.chapterUrl: chapter.chapterName,
+      });
+    }
+    return result;
+  }
 
   /// 章节正文优先读缓存，避免上下章来回切换时重复请求。
   Future<ReaderChapterContent> loadChapter({

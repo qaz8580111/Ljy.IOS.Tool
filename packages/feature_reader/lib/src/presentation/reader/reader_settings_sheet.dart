@@ -26,6 +26,7 @@ class ReaderSettingsSheet extends StatefulWidget {
       context: context,
       backgroundColor: palette.menuBackground,
       barrierColor: Colors.black26,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -54,100 +55,106 @@ class _ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
     final ReaderPalette palette = widget.palette;
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            _label('主题', palette),
-            const SizedBox(height: 10),
-            Row(
-              children: <Widget>[
-                for (final ReaderThemeMode mode in ReaderThemeMode.values)
+      child: ConstrainedBox(
+        // 小屏或横屏时内容可滚动，保证底部的阅读方式始终可操作。
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.78,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              _label('主题', palette),
+              const SizedBox(height: 10),
+              Row(
+                children: <Widget>[
+                  for (final ReaderThemeMode mode in ReaderThemeMode.values)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: _ThemeOption(
+                          mode: mode,
+                          selected: _config.theme == mode,
+                          onTap: () => _update(_config.copyWith(theme: mode)),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              _label('字号 ${_config.fontSize.toStringAsFixed(0)}', palette),
+              Slider(
+                value: _config.fontSize,
+                min: ReaderConfig.minFontSize,
+                max: ReaderConfig.maxFontSize,
+                divisions: 8,
+                label: _config.fontSize.toStringAsFixed(0),
+                onChanged: (double value) =>
+                    _update(_config.copyWith(fontSize: value)),
+              ),
+              _label('行距 ${_config.lineHeight.toStringAsFixed(1)}', palette),
+              Slider(
+                value: _config.lineHeight,
+                min: ReaderConfig.minLineHeight,
+                max: ReaderConfig.maxLineHeight,
+                divisions: 8,
+                label: _config.lineHeight.toStringAsFixed(1),
+                onChanged: (double value) =>
+                    _update(_config.copyWith(lineHeight: value)),
+              ),
+              const SizedBox(height: 8),
+              _label('字体', palette),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: ReaderFontFamily.values
+                    .map(
+                      (ReaderFontFamily family) => _Chip(
+                        label: family.label,
+                        selected: _config.fontFamily == family,
+                        palette: palette,
+                        fontFamily: family.fontFamily,
+                        onTap: () =>
+                            _update(_config.copyWith(fontFamily: family)),
+                      ),
+                    )
+                    .toList(growable: false),
+              ),
+              const SizedBox(height: 20),
+              _label('阅读方式', palette),
+              const SizedBox(height: 10),
+              Row(
+                children: <Widget>[
                   Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _ThemeOption(
-                        mode: mode,
-                        selected: _config.theme == mode,
-                        onTap: () => _update(_config.copyWith(theme: mode)),
+                    child: _Chip(
+                      label: '左右翻页',
+                      selected: _config.pageMode == ReaderPageMode.slide,
+                      palette: palette,
+                      expanded: true,
+                      onTap: () => _update(
+                        _config.copyWith(pageMode: ReaderPageMode.slide),
                       ),
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            _label('字号 ${_config.fontSize.toStringAsFixed(0)}', palette),
-            Slider(
-              value: _config.fontSize,
-              min: ReaderConfig.minFontSize,
-              max: ReaderConfig.maxFontSize,
-              divisions: 8,
-              label: _config.fontSize.toStringAsFixed(0),
-              onChanged: (double value) =>
-                  _update(_config.copyWith(fontSize: value)),
-            ),
-            _label('行距 ${_config.lineHeight.toStringAsFixed(1)}', palette),
-            Slider(
-              value: _config.lineHeight,
-              min: ReaderConfig.minLineHeight,
-              max: ReaderConfig.maxLineHeight,
-              divisions: 8,
-              label: _config.lineHeight.toStringAsFixed(1),
-              onChanged: (double value) =>
-                  _update(_config.copyWith(lineHeight: value)),
-            ),
-            const SizedBox(height: 8),
-            _label('字体', palette),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: ReaderFontFamily.values
-                  .map(
-                    (ReaderFontFamily family) => _Chip(
-                      label: family.label,
-                      selected: _config.fontFamily == family,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _Chip(
+                      label: '上下滑动',
+                      selected: _config.pageMode == ReaderPageMode.scroll,
                       palette: palette,
-                      fontFamily: family.fontFamily,
-                      onTap: () =>
-                          _update(_config.copyWith(fontFamily: family)),
-                    ),
-                  )
-                  .toList(growable: false),
-            ),
-            const SizedBox(height: 20),
-            _label('翻页方式', palette),
-            const SizedBox(height: 10),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: _Chip(
-                    label: '左右滑动',
-                    selected: _config.pageMode == ReaderPageMode.slide,
-                    palette: palette,
-                    expanded: true,
-                    onTap: () => _update(
-                      _config.copyWith(pageMode: ReaderPageMode.slide),
+                      expanded: true,
+                      onTap: () => _update(
+                        _config.copyWith(pageMode: ReaderPageMode.scroll),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _Chip(
-                    label: '上下滚动',
-                    selected: _config.pageMode == ReaderPageMode.scroll,
-                    palette: palette,
-                    expanded: true,
-                    onTap: () => _update(
-                      _config.copyWith(pageMode: ReaderPageMode.scroll),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -260,7 +267,9 @@ class _Chip extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: expanded ? SizedBox(width: double.infinity, child: content) : content,
+      child: expanded
+          ? SizedBox(width: double.infinity, child: content)
+          : content,
     );
   }
 }
