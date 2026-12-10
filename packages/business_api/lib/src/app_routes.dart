@@ -110,4 +110,150 @@ abstract final class AppRoutes {
 
   /// 房贷计算：单页工具型业务，无子路由。
   static const String mortgage = '/mortgage';
+
+  /// 软考：模块根路径即科目选择页。
+  static const String softExam = '/soft-exam';
+
+  /// 客观题 / 案例 / 模块 / 错题重温练习页。
+  static const String softExamPracticePattern = '$softExam/practice';
+  static const String softExamPracticeRelative = '/practice';
+
+  /// 模拟考试页，query 携带 `subjectCode` / `resume`。
+  static const String softExamMockExamPattern = '$softExam/mock-exam';
+  static const String softExamMockExamRelative = '/mock-exam';
+
+  /// 论文练习 / 编辑页，query 携带 `subjectCode` 或 `id`。
+  static const String softExamEssayPattern = '$softExam/essay';
+  static const String softExamEssayRelative = '/essay';
+
+  /// 模拟考试成绩页，query 携带 `batchNo`。
+  static const String softExamExamResultPattern = '$softExam/exam-result';
+  static const String softExamExamResultRelative = '/exam-result';
+
+  /// 错题本，query 可选 `subjectCode` / `subjectName`。
+  static const String softExamWrongBookPattern = '$softExam/wrong-book';
+  static const String softExamWrongBookRelative = '/wrong-book';
+
+  /// 论文记录列表。
+  static const String softExamEssaysPattern = '$softExam/essays';
+  static const String softExamEssaysRelative = '/essays';
+
+  /// 论文详情，query 携带 `id`。
+  static const String softExamEssayDetailPattern = '$softExam/essay-detail';
+  static const String softExamEssayDetailRelative = '/essay-detail';
+
+  /// 知识点章节列表，query 携带 `subjectCode` / `subjectName`。
+  static const String softExamKnowledgeChaptersPattern =
+      '$softExam/knowledge-chapters';
+  static const String softExamKnowledgeChaptersRelative = '/knowledge-chapters';
+
+  /// 知识点随机阅读页，query 携带 `subjectCode`，可选 `chapterName`。
+  static const String softExamKnowledgePattern = '$softExam/knowledge';
+  static const String softExamKnowledgeRelative = '/knowledge';
+
+  /// 构造练习深链；[moduleCode] 仅模块练习需要。
+  static String softExamPractice({
+    required String subjectCode,
+    required int mode,
+    String? subjectName,
+    String? moduleCode,
+    int? count,
+  }) {
+    final StringBuffer buffer = StringBuffer('$softExam/practice?subjectCode=')
+      ..write(Uri.encodeQueryComponent(subjectCode))
+      ..write('&mode=$mode');
+    if (subjectName != null && subjectName.isNotEmpty) {
+      buffer.write('&subjectName=${Uri.encodeQueryComponent(subjectName)}');
+    }
+    if (moduleCode != null && moduleCode.isNotEmpty) {
+      buffer.write('&moduleCode=${Uri.encodeQueryComponent(moduleCode)}');
+    }
+    if (count != null && count > 0) {
+      buffer.write('&count=$count');
+    }
+    return buffer.toString();
+  }
+
+  /// 构造模拟考试深链；[resume] 为 true 时恢复本地未交卷批次。
+  static String softExamMockExam({
+    required String subjectCode,
+    String? subjectName,
+    bool resume = false,
+  }) {
+    final StringBuffer buffer = StringBuffer('$softExam/mock-exam?subjectCode=')
+      ..write(Uri.encodeQueryComponent(subjectCode));
+    if (subjectName != null && subjectName.isNotEmpty) {
+      buffer.write('&subjectName=${Uri.encodeQueryComponent(subjectName)}');
+    }
+    if (resume) buffer.write('&resume=1');
+    return buffer.toString();
+  }
+
+  /// 构造论文练习深链。
+  static String softExamEssayPractice({
+    required String subjectCode,
+    String? subjectName,
+  }) {
+    final StringBuffer buffer = StringBuffer('$softExam/essay?subjectCode=')
+      ..write(Uri.encodeQueryComponent(subjectCode));
+    if (subjectName != null && subjectName.isNotEmpty) {
+      buffer.write('&subjectName=${Uri.encodeQueryComponent(subjectName)}');
+    }
+    return buffer.toString();
+  }
+
+  /// 构造论文编辑深链（草稿 / 未评分论文继续作答）。
+  static String softExamEssayEditor(int id) => '$softExam/essay?id=$id';
+
+  /// 构造论文详情深链（只读查看评阅结果）。
+  static String softExamEssayDetail(int id) => '$softExam/essay-detail?id=$id';
+
+  /// 构造模拟考试成绩深链。
+  static String softExamExamResult(String batchNo) =>
+      '$softExam/exam-result?batchNo=${Uri.encodeQueryComponent(batchNo)}';
+
+  /// 构造错题本深链。
+  static String softExamWrongBook({String? subjectCode, String? subjectName}) {
+    if (subjectCode == null || subjectCode.isEmpty) {
+      return '$softExam/wrong-book';
+    }
+    final StringBuffer buffer = StringBuffer('$softExam/wrong-book?subjectCode=')
+      ..write(Uri.encodeQueryComponent(subjectCode));
+    if (subjectName != null && subjectName.isNotEmpty) {
+      buffer.write('&subjectName=${Uri.encodeQueryComponent(subjectName)}');
+    }
+    return buffer.toString();
+  }
+
+  /// 构造知识点章节列表深链。
+  static String softExamKnowledgeChapters({
+    required String subjectCode,
+    String? subjectName,
+  }) {
+    final StringBuffer buffer =
+        StringBuffer('$softExam/knowledge-chapters?subjectCode=')
+          ..write(Uri.encodeQueryComponent(subjectCode));
+    if (subjectName != null && subjectName.isNotEmpty) {
+      buffer.write('&subjectName=${Uri.encodeQueryComponent(subjectName)}');
+    }
+    return buffer.toString();
+  }
+
+  /// 构造知识点随机阅读深链；[chapterName] 为空表示全科目随机。
+  static String softExamKnowledge({
+    required String subjectCode,
+    String? subjectName,
+    String? chapterName,
+  }) {
+    final StringBuffer buffer =
+        StringBuffer('$softExam/knowledge?subjectCode=')
+          ..write(Uri.encodeQueryComponent(subjectCode));
+    if (subjectName != null && subjectName.isNotEmpty) {
+      buffer.write('&subjectName=${Uri.encodeQueryComponent(subjectName)}');
+    }
+    if (chapterName != null && chapterName.isNotEmpty) {
+      buffer.write('&chapterName=${Uri.encodeQueryComponent(chapterName)}');
+    }
+    return buffer.toString();
+  }
 }

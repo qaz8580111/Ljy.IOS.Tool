@@ -192,6 +192,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  feature_soft_exam:
+    dependency: "direct main"
+    description:
+      path: "packages/feature_soft_exam"
+      relative: true
+    source: path
+    version: "0.1.0"
   ffi:
     dependency: transitive
     description:
