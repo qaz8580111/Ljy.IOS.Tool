@@ -3,7 +3,7 @@
 /// 只向下依赖 Flutter SDK，不感知任何具体业务模块。
 library;
 
-export 'src/app_info.dart';
+export 'src/app_version.dart';
 export 'src/bridge/host_bridge.dart';
 export 'src/di/service_locator.dart';
 export 'src/events/app_event_bus.dart';

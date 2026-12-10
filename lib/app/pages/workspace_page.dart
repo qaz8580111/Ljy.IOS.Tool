@@ -283,8 +283,10 @@ class _WelcomeCard extends StatelessWidget {
   }
 }
 
-/// 首页底部信息：版本号 + 品牌名，只读 [AppInfo.label]，不感知业务模块。
+/// 首页底部信息：版本号 + 品牌名。
 ///
+/// 版本号取自平台包元数据（构建时由根 pubspec 的 `version:` 写入），
+/// 因此发版只改 pubspec 一处；读取失败时整行隐藏，不展示占位文案。
 /// 分隔点用绘制的小圆点而非文字符号，避免依赖字体、跨平台渲染一致。
 class _VersionLabel extends StatelessWidget {
   const _VersionLabel();
@@ -294,28 +296,31 @@ class _VersionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    final String label = ServiceLocator.instance.locate<AppVersion>().label;
+    if (label.isEmpty) return const SizedBox.shrink();
+
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Text(
-          AppInfo.label,
-          style: TextStyle(
+          label,
+          style: const TextStyle(
             fontSize: 12,
             height: 1.4,
             letterSpacing: 0.4,
             color: _textColor,
           ),
         ),
-        SizedBox(width: 7),
-        DecoratedBox(
+        const SizedBox(width: 7),
+        const DecoratedBox(
           decoration: BoxDecoration(
             color: _dotColor,
             shape: BoxShape.circle,
           ),
           child: SizedBox(width: 3, height: 3),
         ),
-        SizedBox(width: 7),
-        Text(
+        const SizedBox(width: 7),
+        const Text(
           '码上柳言',
           style: TextStyle(
             fontSize: 12,

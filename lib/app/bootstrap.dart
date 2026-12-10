@@ -25,6 +25,8 @@ Future<void> bootstrap() async {
   locator.registerSingleton<AppLogger>(const ConsoleAppLogger());
   locator.registerSingleton<AppEventBus>(AppEventBus());
   locator.registerSingleton<HostBridge>(HostBridge());
+  // 版本号来自构建时写入 pubspec version 的平台元数据，全程只读一次。
+  locator.registerSingleton<AppVersion>(await AppVersion.load());
 
   final HostAuthService auth = await HostAuthService.create();
   locator.registerSingleton<AuthService>(auth);

@@ -10,3 +10,4 @@ dependencies:
   flutter:
     sdk: flutter
   get_it: ^9.3.0
+  package_info_plus: ^8.3.0

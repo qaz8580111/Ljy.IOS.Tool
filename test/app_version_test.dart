@@ -3,11 +3,12 @@ import 'dart:io';
 import 'package:app_core/app_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 守卫：`AppInfo` 常量必须与根 `pubspec.yaml` 的 `version:` 一致。
+/// 版本号只维护在根 `pubspec.yaml`。
 ///
-/// 发版时只改 pubspec，若忘记同步常量，本测试会失败，避免首页版本号漂移。
+/// 这里只校验格式，防止写入非法值导致 iOS 构建的
+/// `CFBundleShortVersionString` / `CFBundleVersion` 出错。
 void main() {
-  test('AppInfo 与根 pubspec 版本保持一致', () {
+  test('根 pubspec 的 version', () {
     final File file = File('pubspec.yaml');
     expect(file.existsSync(), isTrue, reason: '请在项目根目录运行测试');
 
@@ -20,11 +21,14 @@ void main() {
         );
     expect(line, isNotEmpty, reason: 'pubspec.yaml 缺少 version 字段');
 
-    final String raw = line.substring('version:'.length).trim();
-    final List<String> parts = raw.split('+');
+    final List<String> parts =
+        line.substring('version:'.length).trim().split('+');
     expect(parts.length, 2, reason: '版本需形如 1.0.1+2');
+    expect(parts.first.split('.').length, 3, reason: '版本号需为三段式');
+    expect(int.tryParse(parts[1]), isNotNull, reason: '构建号必须为整数');
+  });
 
-    expect(AppInfo.version, parts.first);
-    expect(AppInfo.buildNumber, int.parse(parts[1]));
+  test('版本读取失败时隐藏首页版本号', () {
+    expect(AppVersion.unknown.label, isEmpty);
   });
 }

@@ -95,38 +95,34 @@ class _AppTabScaffoldState extends State<AppTabScaffold> {
         _visited.add(index);
         return Scaffold(
           backgroundColor: widget.backgroundColor ?? AppTheme.pageBackground,
-          body: Column(
-            children: <Widget>[
-              Expanded(
-                // 底部安全区由 tab bar 统一处理，避免 tab 内页面再叠加一层。
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeBottom: true,
-                  child: IndexedStack(
-                    index: index,
-                    // 懒构建：未访问过的 tab 用空占位，首次切换该 tab 时才创建页面。
-                    children: List<Widget>.generate(
-                      widget.children.length,
-                      (int i) => _visited.contains(i)
-                          ? widget.children[i]
-                          : const SizedBox.shrink(),
-                      growable: false,
-                    ),
-                  ),
-                ),
+          // 底部安全区由 tab bar 统一处理，避免 tab 内页面再叠加一层。
+          body: MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: IndexedStack(
+              index: index,
+              // 懒构建：未访问过的 tab 用空占位，首次切换该 tab 时才创建页面。
+              children: List<Widget>.generate(
+                widget.children.length,
+                (int i) => _visited.contains(i)
+                    ? widget.children[i]
+                    : const SizedBox.shrink(),
+                growable: false,
               ),
-              DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(
-                    top: BorderSide(color: Color(0x14000000), width: 0.5),
-                  ),
-                ),
-                child: isIOS
-                    ? _buildCupertinoBar(index)
-                    : SafeArea(top: false, child: _buildMaterialBar(index)),
+            ),
+          ),
+          // 必须放在 bottomNavigationBar：Scaffold 会把 floating SnackBar
+          // 定位在它上方；若塞进 body，SnackBar 会贴在屏幕底部盖住导航栏。
+          bottomNavigationBar: DecoratedBox(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(
+                top: BorderSide(color: Color(0x14000000), width: 0.5),
               ),
-            ],
+            ),
+            child: isIOS
+                ? _buildCupertinoBar(index)
+                : SafeArea(top: false, child: _buildMaterialBar(index)),
           ),
         );
       },

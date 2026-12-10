@@ -4,7 +4,10 @@ import '../../data/models/reader_chapter.dart';
 import '../../data/models/reader_config.dart';
 import 'reader_palette.dart';
 
-/// 滚动阅读视图：整章连续排版，滚动结束回写进度，页尾切换章节。
+/// 滚动阅读视图：整章连续排版，滚动结束回写进度。
+///
+/// 切章由菜单（上一章 / 下一章）与目录抽屉负责；页尾不再放按钮，
+/// 因为阅读页顶层的点击手势层会拦截正文区域的点击。
 class ReaderScrollView extends StatefulWidget {
   const ReaderScrollView({
     super.key,
@@ -14,10 +17,6 @@ class ReaderScrollView extends StatefulWidget {
     required this.chapterLabel,
     required this.restoreOffset,
     required this.onOffsetChanged,
-    required this.onNextChapter,
-    required this.onPreviousChapter,
-    required this.hasNextChapter,
-    required this.hasPreviousChapter,
   });
 
   final ReaderChapterContent content;
@@ -26,10 +25,6 @@ class ReaderScrollView extends StatefulWidget {
   final String chapterLabel;
   final double restoreOffset;
   final ValueChanged<double> onOffsetChanged;
-  final Future<bool> Function() onNextChapter;
-  final Future<bool> Function() onPreviousChapter;
-  final bool hasNextChapter;
-  final bool hasPreviousChapter;
 
   @override
   State<ReaderScrollView> createState() => _ReaderScrollViewState();
@@ -127,32 +122,6 @@ class _ReaderScrollViewState extends State<ReaderScrollView> {
                     padding: const EdgeInsets.only(bottom: 14),
                     child: Text('$_indent$paragraph', style: _style),
                   ),
-                const SizedBox(height: 8),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: _ChapterButton(
-                        label: '上一章',
-                        enabled: widget.hasPreviousChapter,
-                        palette: widget.palette,
-                        onPressed: () async {
-                          await widget.onPreviousChapter();
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _ChapterButton(
-                        label: '下一章',
-                        enabled: widget.hasNextChapter,
-                        palette: widget.palette,
-                        onPressed: () async {
-                          await widget.onNextChapter();
-                        },
-                      ),
-                    ),
-                  ],
-                ),
               ],
             ),
           ),
@@ -189,45 +158,6 @@ class _ReaderScrollViewState extends State<ReaderScrollView> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ChapterButton extends StatelessWidget {
-  const _ChapterButton({
-    required this.label,
-    required this.enabled,
-    required this.palette,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool enabled;
-  final ReaderPalette palette;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: enabled ? onPressed : null,
-      child: Container(
-        height: 42,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: palette.menuBackground,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: palette.divider),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: enabled ? palette.foreground : palette.secondary,
-          ),
         ),
       ),
     );

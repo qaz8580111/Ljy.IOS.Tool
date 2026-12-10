@@ -268,8 +268,7 @@ class _ReaderPageState extends State<ReaderPage> {
         content: content,
         config: _controller.config,
         palette: palette,
-        chapterLabel:
-            '${chapter.chapterName} · 第 ${chapter.chapterIndex + 1} 章',
+        chapterLabel: chapter.chapterName,
         restoreOffset: _restoreOffsetFor(chapter),
         onOffsetChanged: (double offset) {
           _latestScrollOffset = offset;
@@ -277,10 +276,6 @@ class _ReaderPageState extends State<ReaderPage> {
           _restoredOffset = offset;
           unawaited(_controller.saveReadingProgress(scrollOffset: offset));
         },
-        onNextChapter: _controller.nextChapter,
-        onPreviousChapter: _controller.previousChapter,
-        hasNextChapter: _controller.hasNextChapter,
-        hasPreviousChapter: _controller.hasPreviousChapter,
       );
     }
 
@@ -288,7 +283,7 @@ class _ReaderPageState extends State<ReaderPage> {
       content: content,
       config: _controller.config,
       palette: palette,
-      chapterLabel: '${chapter.chapterName} · 第 ${chapter.chapterIndex + 1} 章',
+      chapterLabel: chapter.chapterName,
       restorePageIndex: _restorePageFor(chapter),
       onPageChanged: (int page) {
         _restoredPageIndex = page;
